@@ -31,9 +31,9 @@ TOOLS = DOCS / "tools"
 MODS = ROOT / "modules"
 
 TICK = 10.0
-GROWTH = 1.10
-START = 10
-CEILING = 100_000
+GROWTH = 1.50
+START = 250
+CEILING = 1000000
 RUNTIME = int(os.environ.get("RUNTIME_SECONDS", "7200"))  # 2 hours: run completes, finalizes and saves automatically
 CHECKPOINT_EVERY = 60
 DISK_SOFT = 450 * 1024 * 1024
