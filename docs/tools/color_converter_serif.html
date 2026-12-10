@@ -6,7 +6,7 @@
 <meta name="description" content="Convert colours between HEX, RGB and HSL and check contrast.">
 <title>Color Converter · Serif</title>
 <style>
-:root{--bg:#000000;--fg:#ffffff;--ac:#7b708f;--on:#ffffff;--r:0px}
+:root{--bg:#101212;--fg:#edefef;--ac:#71708f;--on:#ffffff;--r:6px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -73,6 +73,7 @@ function run(){
 }
 hexIn.oninput=run;
 
+HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]);row('HSL','hsl('+h[0]+', '+h[1]+'%, '+h[2]+'%)');});
 function lum(c){return c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}).reduce(function(a,v,i){return a+v*[0.2126,0.7152,0.0722][i];},0);}
 HOOKS.push(function(c){var l=lum(c);row('Contrast on white',((1.05)/(l+0.05)).toFixed(2)+':1');row('Contrast on black',((l+0.05)/0.05).toFixed(2)+':1');});
 HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]),r=hsl2rgb((h[0]+180)%360,h[1],h[2]);row('Complement',rgb2hex(r),rgb2hex(r));});

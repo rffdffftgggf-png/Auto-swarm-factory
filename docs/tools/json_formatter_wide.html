@@ -6,7 +6,7 @@
 <meta name="description" content="Format, validate and convert JSON and CSV locally in your browser.">
 <title>JSON Formatter · Wide</title>
 <style>
-:root{--bg:#121010;--fg:#ffffff;--ac:#70788f;--on:#000000;--r:10px}
+:root{--bg:#121011;--fg:#ffffff;--ac:#70808f;--on:#000000;--r:4px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -41,7 +41,7 @@ main{max-width:980px}textarea{min-height:14rem}</style>
 function $(i){return document.getElementById(i);}
 function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
 
-var IND=4,SORT=false;
+var IND=1,SORT=false;
 var inp=$('in'),out=$('out'),err=$('err');
 function act(fn){err.textContent='';try{out.value=fn(inp.value);}catch(e){out.value='';err.textContent=String(e.message||e);}}
 function sortKeys(v){

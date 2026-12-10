@@ -6,9 +6,9 @@
 <meta name="description" content="Base64, URL, hex, hashes and more, computed locally in your browser.">
 <title>Encoder / Decoder · Serif</title>
 <style>
-:root{--bg:#000000;--fg:#f2eaf1;--ac:#6930cf;--on:#ffffff;--r:6px}
+:root{--bg:#000000;--fg:#ecedf0;--ac:#606b9f;--on:#ffffff;--r:4px}
 *{box-sizing:border-box}
-body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
 main{max-width:720px;margin:0 auto}
 h1{font-size:1.6rem;margin:.2rem 0}
 .d{margin:.2rem 0 1rem}
@@ -63,6 +63,7 @@ KINDS['html']=[function(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').r
 KINDS['sha256']=[function(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(hexOf);}];
 addBtn('New UUID',function(){out.value=crypto.randomUUID?crypto.randomUUID():'UUID not supported';});
 addBtn('Swap in/out',function(){var t=inp.value;inp.value=out.value;out.value=t;});
+addBtn('Copy output',function(){try{navigator.clipboard.writeText(out.value);}catch(e){err.textContent='Copy not available';}});
 
 Object.keys(KINDS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;kind.appendChild(o);});
 
