@@ -57,7 +57,7 @@ jobs:
           exit 1
 
       - name: Relay next run
-        if: always()
+                if:success()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
