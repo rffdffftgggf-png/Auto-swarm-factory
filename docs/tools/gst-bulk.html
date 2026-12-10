@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GST Bulk Invoice Calculator</title>
+<meta name="description" content="GST Bulk Invoice Calculator. Free, runs in your browser.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<p><a href="../index.html">All tools</a></p>
+<h1>GST Bulk Invoice Calculator</h1>
+<div id="app"></div>
+<script>window.T={"k":"text","p":{"d":"Widget, 10, 99.50, 18\nBolt, 200, 2, 5","f":"((r)=>{let n=0,g=0;const o=r.map(x=>{const[i,q,p,t]=x.split(',').map(v=>v.trim());const v=q*p,y=v*t/100;n+=v;g+=y;return i+' | net '+v.toFixed(2)+' | GST '+y.toFixed(2)+' | total '+(v+y).toFixed(2)});return o.concat('NET '+n.toFixed(2),'GST '+g.toFixed(2),'GROSS '+(n+g).toFixed(2)).join('\\n')})(s.split('\\n').filter(x=>x.trim()))"}};</script>
+<script src="../app.js"></script>
+</body>
+</html>

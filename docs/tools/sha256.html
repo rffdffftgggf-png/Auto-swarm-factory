@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHA-256 Hash Generator</title>
+<meta name="description" content="SHA-256 Hash Generator. Free, runs in your browser.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<p><a href="../index.html">All tools</a></p>
+<h1>SHA-256 Hash Generator</h1>
+<div id="app"></div>
+<script>window.T={"k":"text","p":{"d":"hello","f":"crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))"}};</script>
+<script src="../app.js"></script>
+</body>
+</html>
