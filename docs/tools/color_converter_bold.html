@@ -6,7 +6,7 @@
 <meta name="description" content="Convert colours between HEX, RGB and HSL and check contrast.">
 <title>Color Converter · Bold</title>
 <style>
-:root{--bg:#000000;--fg:#ffffff;--ac:#707e8f;--on:#000000;--r:16px}
+:root{--bg:#000000;--fg:#ffffff;--ac:#78708f;--on:#ffffff;--r:0px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -32,7 +32,7 @@ h1{font-size:2.3rem}button{text-transform:uppercase;letter-spacing:.04em}</style
 <div class="row"><input id="hex" type="text" value="#336699" aria-label="Hex colour"></div>
 <div id="out"></div>
 <div id="err" class="err" role="alert"></div>
-
+<input id="pick" type="color" value="#336699" aria-label="Pick a colour">
 <p><a href="../index.html">All tools</a></p>
 </main>
 <script>
@@ -78,6 +78,7 @@ function lum(c){return c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.p
 HOOKS.push(function(c){var l=lum(c);row('Contrast on white',((1.05)/(l+0.05)).toFixed(2)+':1');row('Contrast on black',((l+0.05)/0.05).toFixed(2)+':1');});
 HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]),r=hsl2rgb((h[0]+180)%360,h[1],h[2]);row('Complement',rgb2hex(r),rgb2hex(r));});
 HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]);for(var i=1;i<=5;i++){var r=hsl2rgb(h[0],h[1],Math.round(i*100/6));row('Shade '+i,rgb2hex(r),rgb2hex(r));}});
+$('pick').oninput=function(){hexIn.value=this.value;run();};
 run();
 })();
 </script>

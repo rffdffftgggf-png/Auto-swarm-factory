@@ -6,9 +6,9 @@
 <meta name="description" content="A safe expression calculator that runs entirely in your browser.">
 <title>Calculator · Compact</title>
 <style>
-:root{--bg:#202024;--fg:#ffffff;--ac:#70818f;--on:#000000;--r:12px}
+:root{--bg:#121011;--fg:#ffffff;--ac:#7d708f;--on:#000000;--r:0px}
 *{box-sizing:border-box}
-body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
 h1{font-size:1.6rem;margin:.2rem 0}
 .d{margin:.2rem 0 1rem}
@@ -41,7 +41,7 @@ function $(i){return document.getElementById(i);}
 function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
 
 var BIN={'+':[1,function(a,b){return a+b;}],'-':[1,function(a,b){return a-b;}],'*':[2,function(a,b){return a*b;}],'/':[2,function(a,b){if(b===0)throw new Error('division by zero');return a/b;}]};
-var FUN=Object.create(null),CONST=Object.create(null),HOOKS=[],DEC=10;
+var FUN=Object.create(null),CONST=Object.create(null),HOOKS=[],DEC=2;
 var exprIn=$('expr'),out=$('out'),err=$('err');
 function tokenize(s){
  var out=[],re=/\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z_]\w*)|(\*\*|\/\/|[-+*\/%^(),]))/y,m;
@@ -102,6 +102,7 @@ exprIn.onkeydown=function(e){if(e.key==='Enter')calc();};
 BIN['**']=BIN['^']=[3,function(a,b){return Math.pow(a,b);},1];
 BIN['%']=[2,function(a,b){return a-b*Math.floor(a/b);}];BIN['//']=[2,function(a,b){return Math.floor(a/b);}];
 FUN['sqrt']=Math.sqrt;FUN['abs']=Math.abs;
+FUN['sin']=Math.sin;FUN['cos']=Math.cos;FUN['tan']=Math.tan;
 FUN['ln']=Math.log;FUN['log10']=Math.log10;
 CONST['pi']=Math.PI;CONST['e']=Math.E;
 FUN['min']=Math.min;FUN['max']=Math.max;

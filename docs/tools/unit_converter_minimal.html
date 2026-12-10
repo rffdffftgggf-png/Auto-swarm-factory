@@ -6,7 +6,7 @@
 <meta name="description" content="Convert between common units instantly in your browser.">
 <title>Unit Converter · Minimal</title>
 <style>
-:root{--bg:#000000;--fg:#ffffff;--ac:#9f9d60;--on:#000000;--r:6px}
+:root{--bg:#000000;--fg:#ffffff;--ac:#8f8b70;--on:#000000;--r:6px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -41,7 +41,7 @@ main{max-width:560px}</style>
 function $(i){return document.getElementById(i);}
 function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
 
-var CATS={},HOOKS=[],DEC=10;
+var CATS={},HOOKS=[],DEC=2;
 var cat=$('cat'),val=$('val'),fromS=$('from'),toS=$('to'),out=$('out');
 function conv(c,v,s,d){
  if(c==='temperature'){var k=s==='C'?v+273.15:(s==='F'?(v-32)*5/9+273.15:v);return d==='C'?k-273.15:(d==='F'?(k-273.15)*9/5+32:k);}

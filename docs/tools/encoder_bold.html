@@ -6,7 +6,7 @@
 <meta name="description" content="Base64, URL, hex, hashes and more, computed locally in your browser.">
 <title>Encoder / Decoder · Bold</title>
 <style>
-:root{--bg:#000000;--fg:#edeeef;--ac:#708f8f;--on:#000000;--r:16px}
+:root{--bg:#000000;--fg:#d4e6d7;--ac:#cf5d30;--on:#000000;--r:2px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -59,6 +59,7 @@ KINDS['url']=[encodeURIComponent,decodeURIComponent];
 KINDS['hex']=[function(t){return hexOf(new TextEncoder().encode(t));},function(t){return new TextDecoder().decode(new Uint8Array((t.match(/../g)||[]).map(function(h){return parseInt(h,16);})));}];
 function rot(t){return t.replace(/[a-z]/gi,function(c){var b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);});}
 KINDS['rot13']=[rot,rot];
+KINDS['html']=[function(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');},function(t){return t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&');}];
 KINDS['sha256']=[function(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(hexOf);}];
 addBtn('New UUID',function(){out.value=crypto.randomUUID?crypto.randomUUID():'UUID not supported';});
 addBtn('Swap in/out',function(){var t=inp.value;inp.value=out.value;out.value=t;});
