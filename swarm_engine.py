@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""swarm_engine.py - API-free, scalable, self-evolving software platform (14,044 real tools, Python stdlib only)."""
+"""swarm_engine.py - API-free tool catalog + self-evolving software factory (Python stdlib only)."""
 from __future__ import annotations
 
 import array
@@ -19,8 +19,10 @@ import tempfile
 import textwrap
 import time
 import timeit
+from itertools import permutations
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "state.json"
@@ -34,29 +36,23 @@ START = 250
 CEILING = 1000000
 RUNTIME = int(os.environ.get("RUNTIME_SECONDS", "18000"))
 CHECKPOINT_EVERY = 60
-DISK_SOFT = 400 * 1024 * 1024
+DISK_SOFT = 450 * 1024 * 1024
+CATALOG_LIMIT = 400 * 1024 * 1024
+WORKERS = min(32, (os.cpu_count() or 2) * 4)
+BATCH = min(1024, max(512, WORKERS * 64))
 MASK = (1 << 64) - 1
 NODE = shutil.which("node")
 
-FONTS = (
-    "system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
-    "Georgia,'Times New Roman',serif",
-    "ui-monospace,Menlo,Consolas,monospace",
-    "Verdana,Geneva,sans-serif",
-)
-LAYOUTS = (
-    "main{border:2px solid var(--fg);border-radius:var(--r);padding:1.4rem}",
-    "main{max-width:680px;padding:1.25rem}",
-    "main{max-width:860px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:1.6rem;border-radius:var(--r)}",
-    "main{border-top:5px solid var(--ac);padding:1.4rem}",
-)
+NICHES = ("classic", "minimal", "wide", "mono", "compact", "roomy", "serif", "bold")
+FONTS = ("system-ui,Segoe UI,Roboto,sans-serif", "Georgia,serif",
+         "ui-monospace,Menlo,Consolas,monospace", "Verdana,Geneva,sans-serif")
 
 
 def log(msg: str) -> None:
     print(time.strftime("%H:%M:%S ") + msg, flush=True)
 
 
-# --------------------------------------------------------------------------- genetics & styling
+# --------------------------------------------------------------------------- genetics
 def bits(seed: int, lo: int, n: int) -> int:
     return (seed >> lo) & ((1 << n) - 1)
 
@@ -69,7 +65,8 @@ def mutate(seed: int, r: random.Random) -> int:
 
 def cross(a: int, b: int, r: random.Random) -> int:
     m = r.getrandbits(64)
-    return ((a & m) | (b & ~m & MASK)) & MASK
+    c = (a & m) | (b & ~m & MASK)
+    return ((c & ~7) | (a & 7)) & MASK
 
 
 def F(t: str, **kw) -> str:
@@ -96,29 +93,29 @@ def wcag(a: str, b: str) -> float:
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def decode(seed: int, n_catalog: int) -> dict:
+def decode(seed: int) -> dict:
     return dict(
-        seed=seed,
-        ci=bits(seed, 0, 16) % n_catalog,
-        dec=(2, 3, 4, 5, 6, 8, 4, 6)[bits(seed, 16, 3)],
-        radius=(4, 6, 8, 10, 12, 6, 8, 14)[bits(seed, 19, 3)],
-        hue=bits(seed, 22, 8) / 256.0,
-        bgl=(0.96, 0.98, 0.94, 0.08, 0.11, 0.14, 0.97, 0.06)[bits(seed, 30, 3)],
-        fgl=(0.10, 0.12, 0.08, 0.92, 0.95, 0.90, 0.14, 0.96)[bits(seed, 30, 3)],
-        sat=(bits(seed, 33, 3) + 2) / 10.0,
-        hue2=bits(seed, 36, 8) / 256.0,
-        font=bits(seed, 44, 2),
-        layout=bits(seed, 46, 2),
-        indent=(2, 4)[bits(seed, 48, 1)],
+        seed=seed, si=bits(seed, 0, 3) % len(SPECIES_NAMES), mask=bits(seed, 3, 12),
+        dec=(2, 3, 4, 5, 6, 8, 10, 12)[bits(seed, 15, 3)],
+        radius=(0, 2, 4, 6, 8, 10, 12, 16)[bits(seed, 18, 3)],
+        hue=bits(seed, 21, 8) / 256.0, bgl=bits(seed, 29, 4) / 15.0, fgl=bits(seed, 33, 4) / 15.0,
+        sat=(bits(seed, 37, 3) + 1) / 8.0, hue2=bits(seed, 40, 8) / 256.0,
+        font=bits(seed, 48, 2), niche=bits(seed, 50, 3),
+        indent=(2, 4, 3, 8, 1, 6, 2, 4)[bits(seed, 53, 3)],
     )
 
 
 def palette(p: dict):
-    bg = hsl_hex(p["hue"], p["sat"] * 0.25, p["bgl"])
-    fg = hsl_hex(p["hue"], p["sat"] * 0.2, p["fgl"])
-    ac = hsl_hex(p["hue2"], max(0.55, p["sat"]), 0.48)
+    bg = hsl_hex(p["hue"], p["sat"] * 0.5, p["bgl"])
+    fg = hsl_hex(p["hue"], p["sat"] * 0.4, p["fgl"])
+    ac = hsl_hex(p["hue2"], p["sat"], 0.5)
     on = "#000000" if wcag(ac, "#000000") >= wcag(ac, "#ffffff") else "#ffffff"
     return bg, fg, ac, on
+
+
+# --------------------------------------------------------------------------- templates
+def feat(name, py="", test="", bench="", html="", js=""):
+    return dict(name=name, py=py, test=test, bench=bench, html=html, js=js)
 
 
 PRELUDE = r"""function $(i){return document.getElementById(i);}
@@ -129,284 +126,333 @@ CSS = r"""
 :root{--bg:@@bg@@;--fg:@@fg@@;--ac:@@ac@@;--on:@@on@@;--r:@@r@@px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 @@font@@}
-main{max-width:760px;margin:0 auto}
-h1{font-size:1.55rem;margin:.2rem 0}
-.tag{display:inline-block;font-size:.78rem;padding:.15rem .55rem;border-radius:99px;background:var(--ac);color:var(--on);margin-bottom:.4rem}
-.d{margin:.2rem 0 1rem;opacity:.88}
-label{display:block;margin:.55rem 0 .2rem;font-weight:600}
-input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.2rem .25rem .2rem 0;max-width:100%}
-textarea{width:100%;min-height:7.5rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
 button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 a{color:var(--fg)}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin:.75rem 0}
-.box{border:1px solid var(--fg);border-radius:var(--r);padding:.75rem}
-.big{font-size:1.3rem;font-weight:700;margin:.6rem 0}
-.err{font-weight:700;min-height:1.2em;color:var(--ac)}
-table{width:100%;border-collapse:collapse;margin-top:.8rem}
-td,th{border:1px solid var(--fg);padding:.4rem .6rem;text-align:left}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
 """
 
+NICHE_CSS = (
+    "main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}",
+    "main{max-width:560px}",
+    "main{max-width:980px}textarea{min-height:14rem}",
+    "body{font-family:ui-monospace,Menlo,Consolas,monospace}h1{text-transform:uppercase;letter-spacing:.05em}",
+    "body{padding:.5rem;font-size:15px}textarea{min-height:5rem}",
+    "main{padding:2rem 1rem;line-height:1.85}",
+    "body{font-family:Georgia,'Times New Roman',serif}",
+    "h1{font-size:2.3rem}button{text-transform:uppercase;letter-spacing:.04em}",
+)
 
-def shell(p: dict, cat: str, title: str, desc: str, body: str, js: str) -> str:
+
+def shell(p: dict, title: str, desc: str, body: str, js: str) -> str:
     bg, fg, ac, on = palette(p)
-    css = F(CSS, bg=bg, fg=fg, ac=ac, on=on, r=p["radius"], font=FONTS[p["font"]]) + LAYOUTS[p["layout"]]
+    css = F(CSS, bg=bg, fg=fg, ac=ac, on=on, r=p["radius"], font=FONTS[p["font"]]) + NICHE_CSS[p["niche"]]
     t = htmllib.escape(title)
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
         "<meta name=\"description\" content=\"" + htmllib.escape(desc) + "\">\n"
         "<title>" + t + "</title>\n<style>" + css + "</style>\n</head>\n<body>\n<main>\n"
-        "<span class=\"tag\">" + htmllib.escape(cat) + "</span>\n"
         "<h1>" + t + "</h1>\n<p class=\"d\">" + htmllib.escape(desc) + "</p>\n" + body +
-        "\n<p><a href=\"../index.html\">&#8592; All tools</a></p>\n</main>\n<script>\n(function(){\n"
+        "\n<p><a href=\"../index.html\">All tools</a></p>\n</main>\n<script>\n(function(){\n"
         + PRELUDE + js + "\n})();\n</script>\n</body>\n</html>\n"
     )
 
 
-# --------------------------------------------------------------------------- 1. 28 Engineering & Scientific Unit Domains
-UNIT_GROUPS = {
-    "length": {
-        "m": ("Meter", 1.0), "km": ("Kilometer", 1000.0), "cm": ("Centimeter", 0.01), "mm": ("Millimeter", 0.001),
-        "um": ("Micrometer", 1e-6), "nm": ("Nanometer", 1e-9), "mi": ("Mile", 1609.344), "yd": ("Yard", 0.9144),
-        "ft": ("Foot", 0.3048), "in": ("Inch", 0.0254), "nmi": ("Nautical Mile", 1852.0), "mil": ("Thou/Mil", 2.54e-5),
-        "au": ("Astronomical Unit", 1.495978707e11), "ly": ("Light Year", 9.46073047258e15),
-    },
-    "mass": {
-        "kg": ("Kilogram", 1.0), "g": ("Gram", 0.001), "mg": ("Milligram", 1e-6), "ug": ("Microgram", 1e-9),
-        "t": ("Metric Ton", 1000.0), "ton_us": ("US Short Ton", 907.18474), "ton_uk": ("UK Long Ton", 1016.0469088),
-        "lb": ("Pound", 0.45359237), "oz": ("Ounce", 0.028349523125), "st": ("Stone", 6.35029318),
-        "ct": ("Carat", 0.0002), "gr": ("Grain", 6.479891e-5),
-    },
-    "volume": {
-        "l": ("Liter", 1.0), "ml": ("Milliliter", 0.001), "cl": ("Centiliter", 0.01), "dl": ("Deciliter", 0.1),
-        "m3": ("Cubic Meter", 1000.0), "cm3": ("Cubic Centimeter", 0.001), "mm3": ("Cubic Millimeter", 1e-6),
-        "gal_us": ("US Gallon", 3.785411784), "qt_us": ("US Quart", 0.946352946), "pt_us": ("US Pint", 0.473176473),
-        "cup_us": ("US Cup", 0.2365882365), "floz_us": ("US Fluid Ounce", 0.0295735295625),
-        "tbsp": ("Tablespoon", 0.01478676478), "tsp": ("Teaspoon", 0.00492892159),
-    },
-    "area": {
-        "m2": ("Square Meter", 1.0), "km2": ("Square Kilometer", 1e6), "cm2": ("Square Centimeter", 1e-4),
-        "mm2": ("Square Millimeter", 1e-6), "ha": ("Hectare", 1e4), "acre": ("Acre", 4046.8564224),
-        "ft2": ("Square Foot", 0.09290304), "yd2": ("Square Yard", 0.83612736), "in2": ("Square Inch", 0.00064516),
-        "mi2": ("Square Mile", 2589988.110336), "sq_rod": ("Square Rod", 25.29285264),
-    },
-    "speed": {
-        "mps": ("Meters/sec", 1.0), "kmh": ("Km/hour", 1 / 3.6), "mph": ("Miles/hour", 0.44704),
-        "kn": ("Knot", 1852 / 3600), "fps": ("Feet/sec", 0.3048), "cmps": ("Cm/sec", 0.01),
-        "mmps": ("Mm/sec", 0.001), "mach": ("Mach", 343.0), "c_light": ("Speed of Light", 299792458.0),
-    },
-    "data": {
-        "bit": ("Bit", 0.125), "nibble": ("Nibble", 0.5), "byte": ("Byte", 1.0),
-        "kb": ("Kilobyte (1000B)", 1e3), "mb": ("Megabyte (1000^2)", 1e6), "gb": ("Gigabyte (1000^3)", 1e9),
-        "tb": ("Terabyte (1000^4)", 1e12), "pb": ("Petabyte (1000^5)", 1e15),
-        "kib": ("Kibibyte (1024B)", 1024.0), "mib": ("Mebibyte (1024^2)", 1024.0 ** 2),
-        "gib": ("Gibibyte (1024^3)", 1024.0 ** 3), "tib": ("Tebibyte (1024^4)", 1024.0 ** 4),
-        "kbit": ("Kilobit", 125.0), "mbit": ("Megabit", 125000.0),
-    },
-    "bandwidth": {
-        "bps": ("Bits/sec", 1.0), "kbps": ("Kilobits/sec", 1e3), "mbps": ("Megabits/sec", 1e6),
-        "gbps": ("Gigabits/sec", 1e9), "tbps": ("Terabits/sec", 1e12),
-        "bytes_s": ("Bytes/sec", 8.0), "kbytes_s": ("Kilobytes/sec", 8e3),
-        "mbytes_s": ("Megabytes/sec", 8e6), "gbytes_s": ("Gigabytes/sec", 8e9), "kibps": ("Kibibits/sec", 1024.0),
-    },
-    "time": {
-        "ns": ("Nanosecond", 1e-9), "us": ("Microsecond", 1e-6), "ms": ("Millisecond", 0.001),
-        "s": ("Second", 1.0), "min": ("Minute", 60.0), "h": ("Hour", 3600.0),
-        "d": ("Day", 86400.0), "wk": ("Week", 604800.0), "fn": ("Fortnight", 1209600.0),
-        "mo30": ("Month (30d)", 2592000.0), "yr365": ("Year (365d)", 31536000.0),
-    },
-    "energy": {
-        "j": ("Joule", 1.0), "kj": ("Kilojoule", 1e3), "mj": ("Megajoule", 1e6), "gj": ("Gigajoule", 1e9),
-        "cal": ("Calorie", 4.184), "kcal": ("Kilocalorie", 4184.0), "wh": ("Watt-hour", 3600.0),
-        "kwh": ("Kilowatt-hour", 3.6e6), "mwh": ("Megawatt-hour", 3.6e9), "btu": ("BTU", 1055.05585),
-        "ftlb": ("Foot-pound", 1.35581795), "ev": ("Electronvolt", 1.602176634e-19),
-    },
-    "pressure": {
-        "pa": ("Pascal", 1.0), "kpa": ("Kilopascal", 1e3), "mpa": ("Megapascal", 1e6), "gpa": ("Gigapascal", 1e9),
-        "bar": ("Bar", 1e5), "mbar": ("Millibar", 100.0), "psi": ("PSI", 6894.757293),
-        "atm": ("Atmosphere", 101325.0), "torr": ("Torr", 133.322368), "mmhg": ("mmHg", 133.322387),
-        "inhg": ("inHg", 3386.389),
-    },
-    "power": {
-        "mw_small": ("Milliwatt", 0.001), "w": ("Watt", 1.0), "kw": ("Kilowatt", 1e3), "mw": ("Megawatt", 1e6),
-        "gw": ("Gigawatt", 1e9), "hp_mech": ("Mechanical Horsepower", 745.699872),
-        "hp_met": ("Metric Horsepower", 735.49875), "btuh": ("BTU/hour", 0.29307107),
-        "ton_ref": ("Ton of Refrigeration", 3516.85284),
-    },
-    "frequency": {
-        "mhz_sub": ("Millihertz", 0.001), "hz": ("Hertz", 1.0), "khz": ("Kilohertz", 1e3),
-        "mhz": ("Megahertz", 1e6), "ghz": ("Gigahertz", 1e9), "thz": ("Terahertz", 1e12), "rpm": ("RPM", 1 / 60.0),
-    },
-    "force": {
-        "un": ("Micronewton", 1e-6), "mn": ("Millinewton", 0.001), "n": ("Newton", 1.0),
-        "kn": ("Kilonewton", 1e3), "mn_big": ("Meganewton", 1e6), "lbf": ("Pound-force", 4.448221615),
-        "kgf": ("Kilogram-force", 9.80665), "dyn": ("Dyne", 1e-5),
-    },
-    "torque": {
-        "mnm": ("Millinewton-meter", 0.001), "nm": ("Newton-meter", 1.0), "knm": ("Kilonewton-meter", 1e3),
-        "lbft": ("Pound-foot", 1.35581795), "lbin": ("Pound-inch", 0.112984829),
-        "ozin": ("Ounce-inch", 0.0070615518), "kgfm": ("Kilogram-force meter", 9.80665),
-    },
-    "angle": {
-        "deg": ("Degree", 1.0), "rad": ("Radian", 180.0 / math.pi), "mrad": ("Milliradian", 0.18 / math.pi),
-        "grad": ("Gradian", 0.9), "turn": ("Turn", 360.0), "arcmin": ("Arcminute", 1 / 60.0),
-    },
-    "density": {
-        "kgm3": ("kg/m^3", 1.0), "gcm3": ("g/cm^3", 1000.0), "gl": ("g/L", 1.0),
-        "kgl": ("kg/L", 1000.0), "lbft3": ("lb/ft^3", 16.0184634), "lbin3": ("lb/in^3", 27679.9047),
-        "lbgal": ("lb/US gal", 119.826427),
-    },
-    "flow": {
-        "m3s": ("m^3/sec", 1.0), "m3h": ("m^3/hour", 1 / 3600.0), "ls": ("Liter/sec", 0.001),
-        "lmin": ("Liter/min", 0.001 / 60.0), "lh": ("Liter/hour", 0.001 / 3600.0),
-        "gpm": ("US Gallon/min", 6.30901964e-5), "cfm": ("Cubic Feet/min", 0.00047194745),
-        "cfs": ("Cubic Feet/sec", 0.0283168466),
-    },
-    "viscosity": {
-        "pas": ("Pascal-second", 1.0), "mpas": ("Millipascal-second", 0.001), "poise": ("Poise", 0.1),
-        "cp": ("Centipoise", 0.001), "lbfts": ("lb/(ft*s)", 1.48816394), "reyn": ("Reyn", 6894.75729),
-    },
-    "illuminance": {
-        "lx": ("Lux", 1.0), "klx": ("Kilolux", 1000.0), "fc": ("Foot-candle", 10.7639104),
-        "phot": ("Phot", 10000.0), "nox": ("Nox", 0.001),
-    },
-    "charge": {
-        "c": ("Coulomb", 1.0), "mc": ("Millicoulomb", 0.001), "uc": ("Microcoulomb", 1e-6),
-        "nc": ("Nanocoulomb", 1e-9), "ah": ("Ampere-hour", 3600.0), "mah": ("Milliampere-hour", 3.6),
-        "faraday": ("Faraday", 96485.33212),
-    },
-    "current": {
-        "ua": ("Microampere", 1e-6), "ma": ("Milliampere", 0.001), "a": ("Ampere", 1.0),
-        "ka": ("Kiloampere", 1000.0), "aba": ("Abampere", 10.0), "stata": ("Statampere", 3.335641e-10),
-    },
-    "voltage": {
-        "uv": ("Microvolt", 1e-6), "mv": ("Millivolt", 0.001), "v": ("Volt", 1.0),
-        "kv": ("Kilovolt", 1000.0), "mv_big": ("Megavolt", 1e6), "abv": ("Abvolt", 1e-8),
-    },
-    "resistance": {
-        "mohm": ("Milliohm", 0.001), "ohm": ("Ohm", 1.0), "kohm": ("Kiloohm", 1000.0),
-        "megohm": ("Megaohm", 1e6), "gohm": ("Gigaohm", 1e9), "abohm": ("Abohm", 1e-9),
-    },
-    "capacitance": {
-        "pf": ("Picofarad", 1e-12), "nf": ("Nanofarad", 1e-9), "uf": ("Microfarad", 1e-6),
-        "mf": ("Millifarad", 0.001), "f": ("Farad", 1.0), "abf": ("Abfarad", 1e9),
-    },
-    "inductance": {
-        "nh": ("Nanohenry", 1e-9), "uh": ("Microhenry", 1e-6), "mh": ("Millihenry", 0.001),
-        "h": ("Henry", 1.0), "kh": ("Kilohenry", 1000.0), "abh": ("Abhenry", 1e-9),
-    },
-    "magnetic": {
-        "t": ("Tesla", 1.0), "mt": ("Millitesla", 0.001), "ut": ("Microtesla", 1e-6),
-        "gauss": ("Gauss", 1e-4), "kgauss": ("Kilogauss", 0.1),
-    },
-    "radioactivity": {
-        "bq": ("Becquerel", 1.0), "kbq": ("Kilobecquerel", 1e3), "mbq": ("Megabecquerel", 1e6),
-        "ci": ("Curie", 3.7e10), "mci": ("Millicurie", 3.7e7),
-    },
-    "radiation": {
-        "gy": ("Gray", 1.0), "mgy": ("Milligray", 0.001), "rad_d": ("Rad", 0.01),
-        "sv": ("Sievert", 1.0), "rem": ("Rem", 0.01),
-    },
+# --------------------------------------------------------------------------- species: unit converter
+UNIT_DATA = {
+    "length": {"m": 1.0, "km": 1000.0, "cm": 0.01, "mm": 0.001, "mi": 1609.344, "yd": 0.9144, "ft": 0.3048, "in": 0.0254},
+    "mass": {"kg": 1.0, "g": 0.001, "mg": 1e-06, "lb": 0.45359237, "oz": 0.028349523125, "t": 1000.0},
+    "volume": {"l": 1.0, "ml": 0.001, "gal": 3.785411784, "qt": 0.946352946, "cup": 0.2365882365, "floz": 0.0295735295625},
+    "speed": {"mps": 1.0, "kmh": 1 / 3.6, "mph": 0.44704, "kn": 1852 / 3600},
+    "data": {"B": 1, "KB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4},
+    "temperature": {"C": None, "F": None, "K": None},
+    "area": {"m2": 1.0, "km2": 1e6, "cm2": 1e-4, "ha": 1e4, "acre": 4046.8564224, "ft2": 0.09290304},
+    "time": {"s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0, "wk": 604800.0},
 }
 
-TEMP_UNITS = {"C": "Celsius", "F": "Fahrenheit", "K": "Kelvin", "R": "Rankine"}
-
-TIMEZONES = [
-    ("utc_m11", "UTC-11 (Samoa)", -11.0), ("utc_m10", "UTC-10 (Hawaii)", -10.0),
-    ("utc_m9", "UTC-9 (Alaska)", -9.0), ("utc_m8", "UTC-8 (PST / Los Angeles)", -8.0),
-    ("utc_m7", "UTC-7 (MST / Denver)", -7.0), ("utc_m6", "UTC-6 (CST / Chicago)", -6.0),
-    ("utc_m5", "UTC-5 (EST / New York)", -5.0), ("utc_m4", "UTC-4 (AST / Halifax)", -4.0),
-    ("utc_m3", "UTC-3 (Sao Paulo / Buenos Aires)", -3.0), ("utc_m2", "UTC-2 (Mid-Atlantic)", -2.0),
-    ("utc_m1", "UTC-1 (Azores)", -1.0), ("utc_0", "UTC+0 (GMT / London)", 0.0),
-    ("utc_p1", "UTC+1 (CET / Berlin / Paris)", 1.0), ("utc_p2", "UTC+2 (EET / Cairo / Johannesburg)", 2.0),
-    ("utc_p3", "UTC+3 (Moscow / Riyadh / Nairobi)", 3.0), ("utc_p3_30", "UTC+3:30 (Tehran)", 3.5),
-    ("utc_p4", "UTC+4 (Dubai / Baku)", 4.0), ("utc_p4_30", "UTC+4:30 (Kabul)", 4.5),
-    ("utc_p5", "UTC+5 (Karachi / Tashkent)", 5.0), ("utc_p5_30", "UTC+5:30 (IST / India)", 5.5),
-    ("utc_p5_45", "UTC+5:45 (Kathmandu)", 5.75), ("utc_p6", "UTC+6 (Dhaka / Almaty)", 6.0),
-    ("utc_p6_30", "UTC+6:30 (Yangon / Cocos)", 6.5), ("utc_p7", "UTC+7 (Bangkok / Jakarta)", 7.0),
-    ("utc_p8", "UTC+8 (Singapore / Beijing / Perth)", 8.0), ("utc_p9", "UTC+9 (Tokyo / Seoul)", 9.0),
-    ("utc_p9_30", "UTC+9:30 (Adelaide)", 9.5), ("utc_p10", "UTC+10 (Sydney / Guam)", 10.0),
-    ("utc_p11", "UTC+11 (Solomon Islands)", 11.0), ("utc_p12", "UTC+12 (Auckland / Fiji)", 12.0),
-]
+UNIT_PY = r"""
+DEC = @@dec@@
+CATS = {}
 
 
-# --------------------------------------------------------------------------- Builders
-def build_unit_pair(item: dict, p: dict) -> dict:
-    src, dst = item["src"], item["dst"]
-    sname, factor = item["sname"], item["factor"]
-    dec = p["dec"]
-    py = (
-        f"FACTOR = {factor!r}\nDEC = {dec}\n\n"
-        "def convert(v):\n    return v * FACTOR\n\n"
-        "def reverse(v):\n    return v / FACTOR\n"
-    )
-    test = "assert abs(reverse(convert(12.5)) - 12.5) < 1e-6\nassert convert(0) == 0"
-    bench = "convert(42.5)"
-    body = (
-        f'<div class="row"><label>{htmllib.escape(sname)} ({htmllib.escape(src)}) '
-        '<input id="v" type="number" step="any" value="1"></label></div>\n'
-        '<div class="row" id="btns"></div>\n'
-        '<p class="big"><output id="out"></output></p>\n<table id="tbl"></table>'
-    )
-    js = (
-        f"var F={factor!r},REV=false,S={json.dumps(src)},D={json.dumps(dst)},DEC={dec};\n"
-        "var inp=$('v'),out=$('out'),tbl=$('tbl');\n"
-        "function fmt(x){return Number(x.toPrecision(Math.min(12,DEC+4))).toString();}\n"
-        "function run(){\n"
-        " var v=parseFloat(inp.value);if(isNaN(v)){out.textContent='';return;}\n"
-        " var r=REV?(v/F):(v*F);\n"
-        " out.textContent=v+' '+(REV?D:S)+' = '+fmt(r)+' '+(REV?S:D);\n"
-        " tbl.textContent='';\n"
-        " [1,5,10,25,50,100,500,1000].forEach(function(n){\n"
-        "  var tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');\n"
-        "  a.textContent=n+' '+(REV?D:S);b.textContent=fmt(REV?(n/F):(n*F))+' '+(REV?S:D);\n"
-        "  tr.appendChild(a);tr.appendChild(b);tbl.appendChild(tr);\n"
-        " });\n"
-        "}\n"
-        "addBtn('Swap Direction',function(){REV=!REV;run();});\n"
-        "inp.oninput=run;run();"
-    )
-    return dict(py=py, test=test, bench=bench, body=body, js=js, nfeat=3)
+def convert(cat, value, src, dst):
+    if cat == 'temperature':
+        k = (value + 273.15) if src == 'C' else (((value - 32) * 5 / 9 + 273.15) if src == 'F' else value)
+        return (k - 273.15) if dst == 'C' else (((k - 273.15) * 9 / 5 + 32) if dst == 'F' else k)
+    table = CATS[cat]
+    return value * table[src] / table[dst]
 
 
-def build_temp_pair(item: dict, p: dict) -> dict:
-    src, dst, sname = item["src"], item["dst"], item["sname"]
-    dec = p["dec"]
-    py = (
-        f"SRC, DST, DEC = {src!r}, {dst!r}, {dec}\n\n"
-        "def to_k(v, u):\n"
-        "    if u == 'C': return v + 273.15\n"
-        "    if u == 'F': return (v - 32) * 5 / 9 + 273.15\n"
-        "    if u == 'R': return v * 5 / 9\n"
-        "    return v\n\n"
-        "def from_k(k, u):\n"
-        "    if u == 'C': return k - 273.15\n"
-        "    if u == 'F': return (k - 273.15) * 9 / 5 + 32\n"
-        "    if u == 'R': return k * 9 / 5\n"
-        "    return k\n\n"
-        "def convert(v):\n    return round(from_k(to_k(v, SRC), DST), DEC)\n"
-    )
-    test = "assert abs(from_k(to_k(25.0, SRC), SRC) - 25.0) < 1e-6\nassert isinstance(convert(100), float)"
-    bench = "convert(37.0)"
-    body = (
-        f'<div class="row"><label>{sname} ({src}) <input id="v" type="number" step="any" value="25"></label></div>\n'
-        '<div class="row" id="btns"></div>\n<p class="big"><output id="out"></output></p>'
-    )
-    js = (
-        f"var S={json.dumps(src)},D={json.dumps(dst)},DEC={dec};\n"
-        "function toK(v,u){return u==='C'?v+273.15:(u==='F'?(v-32)*5/9+273.15:(u==='R'?v*5/9:v));}\n"
-        "function frK(k,u){return u==='C'?k-273.15:(u==='F'?(k-273.15)*9/5+32:(u==='R'?k*9/5:k));}\n"
-        "function run(){var v=parseFloat($('v').value);$('out').textContent=isNaN(v)?'':v+' '+S+' = '+(+frK(toK(v,S),D).toFixed(DEC))+' '+D;}\n"
-        "addBtn('Swap',function(){var t=S;S=D;D=t;run();});\n"
-        "$('v').oninput=run;run();"
-    )
-    return dict(py=py, test=test, bench=bench, body=body, js=js, nfeat=3)
+def fmt(value):
+    return round(value, DEC)
+"""
+
+UNIT_JS = r"""
+var CATS={},HOOKS=[],DEC=@@dec@@;
+var cat=$('cat'),val=$('val'),fromS=$('from'),toS=$('to'),out=$('out');
+function conv(c,v,s,d){
+ if(c==='temperature'){var k=s==='C'?v+273.15:(s==='F'?(v-32)*5/9+273.15:v);return d==='C'?k-273.15:(d==='F'?(k-273.15)*9/5+32:k);}
+ return v*CATS[c][s]/CATS[c][d];
+}
+function fillUnits(){
+ var u=Object.keys(CATS[cat.value]);
+ [fromS,toS].forEach(function(s,k){s.textContent='';u.forEach(function(x){var o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});s.selectedIndex=Math.min(k,u.length-1);});
+}
+function run(){
+ var v=parseFloat(val.value);
+ out.textContent=isNaN(v)?'':String(+conv(cat.value,v,fromS.value,toS.value).toFixed(DEC));
+ HOOKS.forEach(function(h){h(v);});
+}
+"""
+
+UNIT_TAIL = r"""
+Object.keys(CATS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;cat.appendChild(o);});
+cat.onchange=function(){fillUnits();run();};
+[val,fromS,toS].forEach(function(e){e.oninput=run;e.onchange=run;});
+fillUnits();run();
+"""
 
 
-def build_base_pair(item: dict, p: dict) -> dict:
-    b1, b2 = item["b1"], item["b2"]
-    py = (
-        f"B1, B2 = {b1}, {b2}\n"
-        "DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'\n\n"
-        "def convert(s):\
+def sp_unit(p):
+    feats = []
+    for n, d in UNIT_DATA.items():
+        u = list(d)
+        t = ("for _a in CATS[%r]:\n    for _b in CATS[%r]:\n"
+             "        assert abs(convert(%r, convert(%r, 3.5, _a, _b), _b, _a) - 3.5) < 1e-9") % (n, n, n, n)
+        if n == "temperature":
+            t += "\nassert abs(convert('temperature', 100, 'C', 'F') - 212) < 1e-9"
+        feats.append(feat(n, py="CATS[%r] = %r" % (n, d), test=t,
+                          bench="convert(%r, 12.5, %r, %r)" % (n, u[0], u[1]),
+                          js="CATS[%s]=%s;" % (json.dumps(n), json.dumps(d))))
+    feats.append(feat("swap", js="addBtn('Swap units',function(){var t=fromS.value;fromS.value=toS.value;toS.value=t;run();});"))
+    feats.append(feat("table", html='<div id="tbl"></div>', js=r"""
+HOOKS.push(function(v){var t=$('tbl');t.textContent='';if(isNaN(v))return;Object.keys(CATS[cat.value]).forEach(function(u){var d=document.createElement('div');d.textContent=u+': '+(+conv(cat.value,v,fromS.value,u).toFixed(DEC));t.appendChild(d);});});
+"""))
+    return dict(
+        title="Unit Converter", desc="Convert between common units instantly in your browser.",
+        py=F(UNIT_PY, dec=p["dec"]), test="assert CATS\nassert fmt(1.23456789012) == round(1.23456789012, DEC)", bench="",
+        html=('<label>Category <select id="cat"></select></label>\n'
+              '<div class="row"><input id="val" type="number" step="any" value="1" aria-label="Value">'
+              '<select id="from" aria-label="From unit"></select><select id="to" aria-label="To unit"></select></div>\n'
+              '<div class="row" id="btns"></div>\n<p class="big">Result: <output id="out"></output></p>'),
+        js=F(UNIT_JS, dec=p["dec"]), tail=UNIT_TAIL, feats=feats)
+
+
+# --------------------------------------------------------------------------- species: calculator
+CALC_PY = r"""
+import ast
+import math
+import operator
+
+DEC = @@dec@@
+_BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+_UN = {ast.USub: operator.neg, ast.UAdd: operator.pos}
+_FUN = {}
+_CONST = {}
+
+
+def _pow(a, b):
+    if abs(b) > 1000:
+        raise ValueError('exponent too large')
+    return a ** b
+
+
+def _ev(n):
+    if isinstance(n, ast.Expression):
+        return _ev(n.body)
+    if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+        return n.value
+    if isinstance(n, ast.Name) and n.id in _CONST:
+        return _CONST[n.id]
+    if isinstance(n, ast.BinOp) and type(n.op) in _BIN:
+        return _BIN[type(n.op)](_ev(n.left), _ev(n.right))
+    if isinstance(n, ast.UnaryOp) and type(n.op) in _UN:
+        return _UN[type(n.op)](_ev(n.operand))
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUN and not n.keywords:
+        return _FUN[n.func.id](*[_ev(a) for a in n.args])
+    raise ValueError('unsupported expression')
+
+
+def evaluate(expr):
+    value = _ev(ast.parse(expr.strip(), mode='eval'))
+    return round(value, DEC) if isinstance(value, float) else value
+"""
+
+CALC_TEST = r"""
+assert evaluate('2+3*4') == 14
+assert evaluate('(1+2)*3') == 9
+assert evaluate('10/4') == 2.5
+assert evaluate('-3+5') == 2
+try:
+    evaluate('__import__("os")')
+    raise AssertionError('unsafe call accepted')
+except ValueError:
+    pass
+"""
+
+CALC_JS = r"""
+var BIN={'+':[1,function(a,b){return a+b;}],'-':[1,function(a,b){return a-b;}],'*':[2,function(a,b){return a*b;}],'/':[2,function(a,b){if(b===0)throw new Error('division by zero');return a/b;}]};
+var FUN=Object.create(null),CONST=Object.create(null),HOOKS=[],DEC=@@dec@@;
+var exprIn=$('expr'),out=$('out'),err=$('err');
+function tokenize(s){
+ var out=[],re=/\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z_]\w*)|(\*\*|\/\/|[-+*\/%^(),]))/y,m;
+ s=s.replace(/\s+$/,'');re.lastIndex=0;
+ while(re.lastIndex<s.length){
+  m=re.exec(s);if(!m)throw new Error('unexpected character');
+  if(m[1]!==undefined)out.push({t:'n',v:parseFloat(m[1])});else if(m[2]!==undefined)out.push({t:'i',v:m[2]});else out.push({t:'o',v:m[3]});
+ }
+ return out;
+}
+function parse(tk){
+ var i=0;
+ function peek(){return tk[i];}
+ function expect(v){var t=tk[i++];if(!t||t.v!==v)throw new Error('expected '+v);}
+ function expr(minp){
+  var l=unary();
+  for(;;){
+   var t=peek();
+   if(!t||t.t!=='o'||!BIN[t.v]||BIN[t.v][0]<minp)break;
+   var op=BIN[t.v];i++;
+   var r=expr(op[2]?op[0]:op[0]+1);
+   l=op[1](l,r);
+  }
+  return l;
+ }
+ function unary(){
+  var t=peek();
+  if(t&&t.t==='o'&&(t.v==='-'||t.v==='+')){i++;var v=expr(3);return t.v==='-'?-v:v;}
+  return atom();
+ }
+ function atom(){
+  var t=tk[i++];
+  if(!t)throw new Error('unexpected end');
+  if(t.t==='n')return t.v;
+  if(t.t==='o'&&t.v==='('){var v=expr(1);expect(')');return v;}
+  if(t.t==='i'){
+   if(CONST[t.v]!==undefined)return CONST[t.v];
+   if(FUN[t.v]){
+    expect('(');var a=[];
+    if(!(peek()&&peek().v===')')){a.push(expr(1));while(peek()&&peek().v===','){i++;a.push(expr(1));}}
+    expect(')');return FUN[t.v].apply(null,a);
+   }
+  }
+  throw new Error('unexpected token');
+ }
+ var r=expr(1);
+ if(i<tk.length)throw new Error('unexpected trailing input');
+ return r;
+}
+function calc(){
+ err.textContent='';
+ try{var r=+parse(tokenize(exprIn.value)).toFixed(DEC);out.textContent=String(r);HOOKS.forEach(function(h){h(exprIn.value,r);});}
+ catch(e){out.textContent='';err.textContent=String(e.message||e);}
+}
+$('go').onclick=calc;
+exprIn.onkeydown=function(e){if(e.key==='Enter')calc();};
+"""
+
+
+def sp_calc(p):
+    feats = [
+        feat("pow", py="_BIN[ast.Pow] = _pow", test="assert evaluate('2**10') == 1024\nassert evaluate('-2**2') == -4",
+             bench="evaluate('2**8+3')", js="BIN['**']=BIN['^']=[3,function(a,b){return Math.pow(a,b);},1];"),
+        feat("mod", py="_BIN[ast.Mod] = operator.mod\n_BIN[ast.FloorDiv] = operator.floordiv",
+             test="assert evaluate('17%5') == 2\nassert evaluate('17//5') == 3",
+             js="BIN['%']=[2,function(a,b){return a-b*Math.floor(a/b);}];BIN['//']=[2,function(a,b){return Math.floor(a/b);}];"),
+        feat("sqrt", py="_FUN['sqrt'] = math.sqrt\n_FUN['abs'] = abs", test="assert evaluate('sqrt(16)') == 4\nassert evaluate('abs(-3)') == 3",
+             bench="evaluate('sqrt(144)+abs(-2)')", js="FUN['sqrt']=Math.sqrt;FUN['abs']=Math.abs;"),
+        feat("trig", py="_FUN['sin'] = math.sin\n_FUN['cos'] = math.cos\n_FUN['tan'] = math.tan",
+             test="assert evaluate('sin(0)') == 0\nassert evaluate('cos(0)') == 1", bench="evaluate('sin(1)*cos(1)')",
+             js="FUN['sin']=Math.sin;FUN['cos']=Math.cos;FUN['tan']=Math.tan;"),
+        feat("log", py="_FUN['ln'] = math.log\n_FUN['log10'] = math.log10", test="assert evaluate('log10(1000)') == 3\nassert evaluate('ln(1)') == 0",
+             js="FUN['ln']=Math.log;FUN['log10']=Math.log10;"),
+        feat("const", py="_CONST.update(pi=math.pi, e=math.e)",
+             test="assert abs(evaluate('pi') - 3.14159) < 0.01\nassert abs(evaluate('2*pi') - 6.28318) < 0.02",
+             js="CONST['pi']=Math.PI;CONST['e']=Math.E;"),
+        feat("minmax", py="_FUN['min'] = min\n_FUN['max'] = max", test="assert evaluate('max(1,5,3)') == 5\nassert evaluate('min(4,2,9)') == 2",
+             js="FUN['min']=Math.min;FUN['max']=Math.max;"),
+        feat("history", html='<ol id="hist"></ol>',
+             js="HOOKS.push(function(e,r){var li=document.createElement('li');li.textContent=e+' = '+r;var h=$('hist');h.insertBefore(li,h.firstChild);while(h.children.length>10)h.removeChild(h.lastChild);});"),
+    ]
+    return dict(
+        title="Calculator", desc="A safe expression calculator that runs entirely in your browser.",
+        py=F(CALC_PY, dec=p["dec"]), test=CALC_TEST, bench="evaluate('2+3*4-(5/2)')",
+        html=('<div class="row"><input id="expr" type="text" autocomplete="off" placeholder="2+3*4" aria-label="Expression">'
+              '<button id="go" type="button">Calculate</button></div>\n'
+              '<p class="big">= <output id="out"></output></p>\n<div id="err" class="err" role="alert"></div>'),
+        js=F(CALC_JS, dec=p["dec"]), tail="", feats=feats)
+
+
+# --------------------------------------------------------------------------- species: json formatter
+JSON_PY = r"""
+import json
+
+INDENT = @@indent@@
+
+
+def format_json(text, indent=INDENT, sort_keys=False):
+    return json.dumps(json.loads(text), indent=indent, sort_keys=sort_keys, ensure_ascii=False)
+"""
+
+JSON_JS = r"""
+var IND=@@indent@@,SORT=false;
+var inp=$('in'),out=$('out'),err=$('err');
+function act(fn){err.textContent='';try{out.value=fn(inp.value);}catch(e){out.value='';err.textContent=String(e.message||e);}}
+function sortKeys(v){
+ if(Array.isArray(v))return v.map(sortKeys);
+ if(v&&typeof v==='object'){var o={};Object.keys(v).sort().forEach(function(k){o[k]=sortKeys(v[k]);});return o;}
+ return v;
+}
+function parseCSV(t){
+ var rows=[],row=[],f='',q=false,i,c;
+ for(i=0;i<t.length;i++){
+  c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"')q=true;
+  else if(c===','){row.push(f);f='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+  else f+=c;
+ }
+ if(f!==''||row.length){row.push(f);rows.push(row);}
+ return rows;
+}
+function depth(v){
+ if(v&&typeof v==='object'){var xs=Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];});return 1+Math.max.apply(null,[0].concat(xs.map(depth)));}
+ return 0;
+}
+addBtn('Format',function(){act(function(t){var v=JSON.parse(t);return JSON.stringify(SORT?sortKeys(v):v,null,IND);});});
+"""
+
+
+def sp_json(p):
+    feats = [
+        feat("minify", py="def minify(text):\n    return json.dumps(json.loads(text), separators=(',', ':'), ensure_ascii=False)",
+             test="assert minify('{ \"a\" : [ 1 , 2 ] }') == '{\"a\":[1,2]}'", bench="minify('{\"a\": [1, 2, 3]}')",
+             js="addBtn('Minify',function(){act(function(t){return JSON.stringify(JSON.parse(t));});});"),
+        feat("sort", test="assert format_json('{\"b\":1,\"a\":2}', 2, True).index('\"a\"') < format_json('{\"b\":1,\"a\":2}', 2, True).index('\"b\"')",
+             js="addBtn('Sort keys: off',function(){SORT=!SORT;this.textContent='Sort keys: '+(SORT?'on':'off');});"),
+        feat("validate", py="def validate(text):\n    try:\n        json.loads(text)\n        return True\n    except ValueError:\n        return False",
+             test="assert validate('{}') and not validate('{')", bench="validate('[1,2,3]')",
+             js="addBtn('Validate',function(){act(function(t){try{JSON.parse(t);return 'Valid JSON';}catch(e){return 'Invalid: '+e.message;}});});"),
+        feat("escape", py="def escape(text):\n    return json.dumps(text)", test=r"assert json.loads(escape('a\"b\nc')) == 'a\"b\nc'",
+             js="addBtn('Escape string',function(){act(function(t){return JSON.stringify(t);});});"),
+        feat("csv2json", py=r"""import csv
+import io
+
+
+def csv_to_json(text):
+    rows = list(csv.DictReader(io.StringIO(text)))
+    return json.dumps(rows, indent=INDENT, ensure_ascii=False)""",
+             test=r"assert json.loads(csv_to_json('a,b\n1,2\n')) == [{'a': '1', 'b': '2'}]", bench=r"csv_to_json('a,b\n1,2\n3,4\n')",
+             js=r"""addBtn('CSV to JSON',function(){act(function(t){var r=parseCSV(t),h=r.sh
