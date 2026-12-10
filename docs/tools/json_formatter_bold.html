@@ -6,9 +6,9 @@
 <meta name="description" content="Format, validate and convert JSON and CSV locally in your browser.">
 <title>JSON Formatter · Bold</title>
 <style>
-:root{--bg:#000000;--fg:#eceff0;--ac:#75609f;--on:#ffffff;--r:0px}
+:root{--bg:#000000;--fg:#ffffff;--ac:#3067cf;--on:#ffffff;--r:2px}
 *{box-sizing:border-box}
-body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
 h1{font-size:1.6rem;margin:.2rem 0}
 .d{margin:.2rem 0 1rem}
@@ -41,7 +41,7 @@ h1{font-size:2.3rem}button{text-transform:uppercase;letter-spacing:.04em}</style
 function $(i){return document.getElementById(i);}
 function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
 
-var IND=2,SORT=false;
+var IND=6,SORT=false;
 var inp=$('in'),out=$('out'),err=$('err');
 function act(fn){err.textContent='';try{out.value=fn(inp.value);}catch(e){out.value='';err.textContent=String(e.message||e);}}
 function sortKeys(v){

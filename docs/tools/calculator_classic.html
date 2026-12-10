@@ -6,7 +6,7 @@
 <meta name="description" content="A safe expression calculator that runs entirely in your browser.">
 <title>Calculator · Classic</title>
 <style>
-:root{--bg:#100f13;--fg:#edecf0;--ac:#9f6086;--on:#ffffff;--r:2px}
+:root{--bg:#000000;--fg:#ffffff;--ac:#8f7070;--on:#000000;--r:6px}
 *{box-sizing:border-box}
 body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
 main{max-width:720px;margin:0 auto}
@@ -41,7 +41,7 @@ function $(i){return document.getElementById(i);}
 function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
 
 var BIN={'+':[1,function(a,b){return a+b;}],'-':[1,function(a,b){return a-b;}],'*':[2,function(a,b){return a*b;}],'/':[2,function(a,b){if(b===0)throw new Error('division by zero');return a/b;}]};
-var FUN=Object.create(null),CONST=Object.create(null),HOOKS=[],DEC=8;
+var FUN=Object.create(null),CONST=Object.create(null),HOOKS=[],DEC=2;
 var exprIn=$('expr'),out=$('out'),err=$('err');
 function tokenize(s){
  var out=[],re=/\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z_]\w*)|(\*\*|\/\/|[-+*\/%^(),]))/y,m;
