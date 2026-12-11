@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ice/PCM hold time and heat leak for insulated boxes.">
+<title>Coldchain Hold Time · Classic</title>
+<style>
+:root{--bg:#e7f5e8;--fg:#000000;--ac:#ef10b2;--on:#000000;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Coldchain Hold Time · Classic</h1>
+<p class="d">Ice/PCM hold time and heat leak for insulated boxes.</p>
+<div class="row"><label>Box leak W/K <input id="ua" type="number" step="any" value="0.5"></label><label>Ambient C <input id="amb" type="number" step="any" value="30"></label><label>Inside C <input id="box" type="number" step="any" value="5"></label><label>PCM kg <input id="kg" type="number" step="any" value="4"></label><label>Latent kJ/kg <input id="latent" type="number" step="any" value="334"></label><label>Trip hours <input id="hours" type="number" step="any" value="48"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var ua=+$('ua').value,amb=+$('amb').value,box=+$('box').value,kg=+$('kg').value,latent=+$('latent').value,hours=+$('hours').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](ua, amb, box, kg, latent, hours);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['heat_leak_w']=(ua, amb, box, kg, latent, hours)=>ua*(amb-box);addBtn('heat leak w',function(){run('heat_leak_w');});
+F['pcm_needed_kg']=(ua, amb, box, kg, latent, hours)=>ua*(amb-box)*hours*3600/(latent*1000);addBtn('pcm needed kg',function(){run('pcm_needed_kg');});
+F['max_box_leak_w_per_k']=(ua, amb, box, kg, latent, hours)=>kg*latent*1000/((amb-box)*hours*3600);addBtn('max box leak w per k',function(){run('max_box_leak_w_per_k');});
+F['trip_heat_wh']=(ua, amb, box, kg, latent, hours)=>ua*(amb-box)*hours;addBtn('trip heat wh',function(){run('trip_heat_wh');});
+run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Card Debt Payoff with live calculations in your browser.">
+<title>Card Debt Payoff · Wide</title>
+<style>
+:root{--bg:#667953;--fg:#ffffff;--ac:#7250af;--on:#ffffff;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:980px}textarea{min-height:14rem}</style>
+</head>
+<body>
+<main>
+<h1>Card Debt Payoff · Wide</h1>
+<p class="d">Card Debt Payoff with live calculations in your browser.</p>
+<div class="row"><label>Balance <input id="balance" type="number" step="any" value="50000"></label><label>Apr pct <input id="apr_pct" type="number" step="any" value="36"></label><label>Payment <input id="payment" type="number" step="any" value="3000"></label><label>Min pct <input id="min_pct" type="number" step="any" value="5"></label><label>New payment <input id="new_payment" type="number" step="any" value="5000"></label><label>Limit <input id="limit" type="number" step="any" value="100000"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var balance=+$('balance').value,apr_pct=+$('apr_pct').value,payment=+$('payment').value,min_pct=+$('min_pct').value,new_payment=+$('new_payment').value,limit=+$('limit').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](balance, apr_pct, payment, min_pct, new_payment, limit);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['monthly_interest']=(balance, apr_pct, payment, min_pct, new_payment, limit)=>balance*apr_pct/1200;addBtn('monthly interest',function(){run('monthly_interest');});
+F['months_to_clear']=(balance, apr_pct, payment, min_pct, new_payment, limit)=>ceil(0-log(1-balance*apr_pct/1200/payment)/log(1+apr_pct/1200));addBtn('months to clear',function(){run('months_to_clear');});
+F['months_if_higher']=(balance, apr_pct, payment, min_pct, new_payment, limit)=>ceil(0-log(1-balance*apr_pct/1200/new_payment)/log(1+apr_pct/1200));addBtn('months if higher',function(){run('months_if_higher');});
+F['interest_approx']=(balance, apr_pct, payment, min_pct, new_payment, limit)=>payment*(0-log(1-balance*apr_pct/1200/payment)/log(1+apr_pct/1200))-balance;addBtn('interest approx',function(){run('interest_approx');});
+F['utilisation_pct']=(balance, apr_pct, payment, min_pct, new_payment, limit)=>balance/limit*100;addBtn('utilisation pct',function(){run('utilisation_pct');});
+run();
+})();
+</script>
+</body>
+</html>

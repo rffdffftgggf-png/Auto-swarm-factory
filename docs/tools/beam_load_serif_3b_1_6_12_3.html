@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Beam Load Calculator with live calculations in your browser.">
+<title>Beam Load Calculator · Serif</title>
+<style>
+:root{--bg:#2d171c;--fg:#bf959e;--ac:#cf6430;--on:#000000;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:Georgia,'Times New Roman',serif}</style>
+</head>
+<body>
+<main>
+<h1>Beam Load Calculator · Serif</h1>
+<p class="d">Beam Load Calculator with live calculations in your browser.</p>
+<div class="row"><label>Load n <input id="load_n" type="number" step="any" value="1000"></label><label>Span m <input id="span_m" type="number" step="any" value="3"></label><label>E gpa <input id="e_gpa" type="number" step="any" value="200"></label><label>Width mm <input id="width_mm" type="number" step="any" value="50"></label><label>Height mm <input id="height_mm" type="number" step="any" value="100"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var load_n=+$('load_n').value,span_m=+$('span_m').value,e_gpa=+$('e_gpa').value,width_mm=+$('width_mm').value,height_mm=+$('height_mm').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](load_n, span_m, e_gpa, width_mm, height_mm);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['inertia_mm4']=(load_n, span_m, e_gpa, width_mm, height_mm)=>width_mm*height_mm**3/12;addBtn('inertia mm4',function(){run('inertia_mm4');});
+F['max_moment_nm']=(load_n, span_m, e_gpa, width_mm, height_mm)=>load_n*span_m/4;addBtn('max moment nm',function(){run('max_moment_nm');});
+F['deflection_mm']=(load_n, span_m, e_gpa, width_mm, height_mm)=>load_n*(span_m*1000)**3/(48*e_gpa*1000*width_mm*height_mm**3/12);addBtn('deflection mm',function(){run('deflection_mm');});
+F['reaction_n']=(load_n, span_m, e_gpa, width_mm, height_mm)=>load_n/2;addBtn('reaction n',function(){run('reaction_n');});
+F['span_over_deflection']=(load_n, span_m, e_gpa, width_mm, height_mm)=>span_m*1000/(load_n*(span_m*1000)**3/(48*e_gpa*1000*width_mm*height_mm**3/12));addBtn('span over deflection',function(){run('span_over_deflection');});
+run();
+})();
+</script>
+</body>
+</html>

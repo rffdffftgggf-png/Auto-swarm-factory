@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Curtain Fabric with live calculations in your browser.">
+<title>Curtain Fabric · Minimal</title>
+<style>
+:root{--bg:#000000;--fg:#efedee;--ac:#718f70;--on:#000000;--r:0px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Curtain Fabric · Minimal</h1>
+<p class="d">Curtain Fabric with live calculations in your browser.</p>
+<div class="row"><label>Window w <input id="window_w" type="number" step="any" value="180"></label><label>Window h <input id="window_h" type="number" step="any" value="150"></label><label>Fullness <input id="fullness" type="number" step="any" value="2"></label><label>Fabric w <input id="fabric_w" type="number" step="any" value="137"></label><label>Hem cm <input id="hem_cm" type="number" step="any" value="25"></label><label>Price m <input id="price_m" type="number" step="any" value="300"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var window_w=+$('window_w').value,window_h=+$('window_h').value,fullness=+$('fullness').value,fabric_w=+$('fabric_w').value,hem_cm=+$('hem_cm').value,price_m=+$('price_m').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](window_w, window_h, fullness, fabric_w, hem_cm, price_m);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['finished_width']=(window_w, window_h, fullness, fabric_w, hem_cm, price_m)=>window_w*fullness;addBtn('finished width',function(){run('finished_width');});
+F['fabric_drops']=(window_w, window_h, fullness, fabric_w, hem_cm, price_m)=>ceil(window_w*fullness/fabric_w);addBtn('fabric drops',function(){run('fabric_drops');});
+F['cut_length']=(window_w, window_h, fullness, fabric_w, hem_cm, price_m)=>window_h+hem_cm;addBtn('cut length',function(){run('cut_length');});
+F['fabric_m']=(window_w, window_h, fullness, fabric_w, hem_cm, price_m)=>ceil(window_w*fullness/fabric_w)*(window_h+hem_cm)/100;addBtn('fabric m',function(){run('fabric_m');});
+F['cost']=(window_w, window_h, fullness, fabric_w, hem_cm, price_m)=>ceil(window_w*fullness/fabric_w)*(window_h+hem_cm)/100*price_m;addBtn('cost',function(){run('cost');});
+run();
+})();
+</script>
+</body>
+</html>

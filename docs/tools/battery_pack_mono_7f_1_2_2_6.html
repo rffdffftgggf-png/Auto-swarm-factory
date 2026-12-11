@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Series/parallel pack voltage, energy, sag and heat.">
+<title>Battery Pack Designer · Mono</title>
+<style>
+:root{--bg:#000000;--fg:#ffffff;--ac:#50afab;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:ui-monospace,Menlo,Consolas,monospace}h1{text-transform:uppercase;letter-spacing:.05em}</style>
+</head>
+<body>
+<main>
+<h1>Battery Pack Designer · Mono</h1>
+<p class="d">Series/parallel pack voltage, energy, sag and heat.</p>
+<div class="row"><label>Cells in series <input id="s" type="number" step="any" value="13"></label><label>Parallel <input id="p" type="number" step="any" value="4"></label><label>Cell V <input id="v" type="number" step="any" value="3.6"></label><label>Cell Ah <input id="ah" type="number" step="any" value="3"></label><label>Cell mOhm <input id="r" type="number" step="any" value="30"></label><label>Load A <input id="load" type="number" step="any" value="10"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var s=+$('s').value,p=+$('p').value,v=+$('v').value,ah=+$('ah').value,r=+$('r').value,load=+$('load').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](s, p, v, ah, r, load);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['pack_voltage']=(s, p, v, ah, r, load)=>s*v;addBtn('pack voltage',function(){run('pack_voltage');});
+F['capacity_ah']=(s, p, v, ah, r, load)=>p*ah;addBtn('capacity ah',function(){run('capacity_ah');});
+F['energy_wh']=(s, p, v, ah, r, load)=>s*v*p*ah;addBtn('energy wh',function(){run('energy_wh');});
+F['runtime_min_80dod']=(s, p, v, ah, r, load)=>p*ah*0.8/load*60;addBtn('runtime min 80dod',function(){run('runtime_min_80dod');});
+F['pack_resistance_mohm']=(s, p, v, ah, r, load)=>r*s/p;addBtn('pack resistance mohm',function(){run('pack_resistance_mohm');});
+F['voltage_sag']=(s, p, v, ah, r, load)=>load*r*s/p/1000;addBtn('voltage sag',function(){run('voltage_sag');});
+F['heat_w']=(s, p, v, ah, r, load)=>load**2*r*s/p/1000;addBtn('heat w',function(){run('heat_w');});
+run();
+})();
+</script>
+</body>
+</html>

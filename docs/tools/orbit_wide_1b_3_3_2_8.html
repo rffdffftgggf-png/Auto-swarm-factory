@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Satellite Orbit with live calculations in your browser.">
+<title>Satellite Orbit · Wide</title>
+<style>
+:root{--bg:#435533;--fg:#ffffff;--ac:#bf6140;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:980px}textarea{min-height:14rem}</style>
+</head>
+<body>
+<main>
+<h1>Satellite Orbit · Wide</h1>
+<p class="d">Satellite Orbit with live calculations in your browser.</p>
+<div class="row"><label>Altitude km <input id="altitude_km" type="number" step="any" value="500"></label><label>Mass kg <input id="mass_kg" type="number" step="any" value="100"></label><label>Earth radius km <input id="earth_radius_km" type="number" step="any" value="6371"></label><label>Mu <input id="mu" type="number" step="any" value="398600.4418"></label><label>Min elevation <input id="min_elevation" type="number" step="any" value="0"></label><label>Days <input id="days" type="number" step="any" value="1"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var altitude_km=+$('altitude_km').value,mass_kg=+$('mass_kg').value,earth_radius_km=+$('earth_radius_km').value,mu=+$('mu').value,min_elevation=+$('min_elevation').value,days=+$('days').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](altitude_km, mass_kg, earth_radius_km, mu, min_elevation, days);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['radius_km']=(altitude_km, mass_kg, earth_radius_km, mu, min_elevation, days)=>earth_radius_km+altitude_km;addBtn('radius km',function(){run('radius_km');});
+F['velocity_kms']=(altitude_km, mass_kg, earth_radius_km, mu, min_elevation, days)=>sqrt(mu/(earth_radius_km+altitude_km));addBtn('velocity kms',function(){run('velocity_kms');});
+F['orbits_per_day']=(altitude_km, mass_kg, earth_radius_km, mu, min_elevation, days)=>86400*days/(2*pi*sqrt((earth_radius_km+altitude_km)**3/mu));addBtn('orbits per day',function(){run('orbits_per_day');});
+F['horizon_km']=(altitude_km, mass_kg, earth_radius_km, mu, min_elevation, days)=>sqrt((earth_radius_km+altitude_km)**2-earth_radius_km**2);addBtn('horizon km',function(){run('horizon_km');});
+run();
+})();
+</script>
+</body>
+</html>

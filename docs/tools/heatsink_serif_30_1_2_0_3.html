@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Heatsink Designer with live calculations in your browser.">
+<title>Heatsink Designer · Serif</title>
+<style>
+:root{--bg:#101112;--fg:#949a9e;--ac:#8f7088;--on:#000000;--r:0px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:Georgia,'Times New Roman',serif}</style>
+</head>
+<body>
+<main>
+<h1>Heatsink Designer · Serif</h1>
+<p class="d">Heatsink Designer with live calculations in your browser.</p>
+<div class="row"><label>Power w <input id="power_w" type="number" step="any" value="10"></label><label>Ambient c <input id="ambient_c" type="number" step="any" value="35"></label><label>Junction max c <input id="junction_max_c" type="number" step="any" value="125"></label><label>R jc <input id="r_jc" type="number" step="any" value="1.5"></label><label>R cs <input id="r_cs" type="number" step="any" value="0.5"></label><label>R sa <input id="r_sa" type="number" step="any" value="6"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var power_w=+$('power_w').value,ambient_c=+$('ambient_c').value,junction_max_c=+$('junction_max_c').value,r_jc=+$('r_jc').value,r_cs=+$('r_cs').value,r_sa=+$('r_sa').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](power_w, ambient_c, junction_max_c, r_jc, r_cs, r_sa);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['required_r_sa']=(power_w, ambient_c, junction_max_c, r_jc, r_cs, r_sa)=>(junction_max_c-ambient_c)/power_w-r_jc-r_cs;addBtn('required r sa',function(){run('required_r_sa');});
+F['max_power_w']=(power_w, ambient_c, junction_max_c, r_jc, r_cs, r_sa)=>(junction_max_c-ambient_c)/(r_jc+r_cs+r_sa);addBtn('max power w',function(){run('max_power_w');});
+run();
+})();
+</script>
+</body>
+</html>

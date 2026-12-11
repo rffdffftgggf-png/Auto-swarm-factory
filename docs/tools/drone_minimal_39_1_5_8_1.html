@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Drone Flight Time with live calculations in your browser.">
+<title>Drone Flight Time · Minimal</title>
+<style>
+:root{--bg:#1e281c;--fg:#c8d4c4;--ac:#508baf;--on:#000000;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Drone Flight Time · Minimal</h1>
+<p class="d">Drone Flight Time with live calculations in your browser.</p>
+<div class="row"><label>Battery mah <input id="battery_mah" type="number" step="any" value="5000"></label><label>Volts <input id="volts" type="number" step="any" value="14.8"></label><label>Weight g <input id="weight_g" type="number" step="any" value="1500"></label><label>Thrust per motor g <input id="thrust_per_motor_g" type="number" step="any" value="900"></label><label>Motors <input id="motors" type="number" step="any" value="4"></label><label>Watts per kg <input id="watts_per_kg" type="number" step="any" value="170"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var battery_mah=+$('battery_mah').value,volts=+$('volts').value,weight_g=+$('weight_g').value,thrust_per_motor_g=+$('thrust_per_motor_g').value,motors=+$('motors').value,watts_per_kg=+$('watts_per_kg').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](battery_mah, volts, weight_g, thrust_per_motor_g, motors, watts_per_kg);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['energy_wh']=(battery_mah, volts, weight_g, thrust_per_motor_g, motors, watts_per_kg)=>battery_mah*volts/1000;addBtn('energy wh',function(){run('energy_wh');});
+F['thrust_to_weight']=(battery_mah, volts, weight_g, thrust_per_motor_g, motors, watts_per_kg)=>thrust_per_motor_g*motors/weight_g;addBtn('thrust to weight',function(){run('thrust_to_weight');});
+F['payload_limit_g']=(battery_mah, volts, weight_g, thrust_per_motor_g, motors, watts_per_kg)=>thrust_per_motor_g*motors/2-weight_g;addBtn('payload limit g',function(){run('payload_limit_g');});
+F['average_amps']=(battery_mah, volts, weight_g, thrust_per_motor_g, motors, watts_per_kg)=>weight_g/1000*watts_per_kg/volts;addBtn('average amps',function(){run('average_amps');});
+run();
+})();
+</script>
+</body>
+</html>
