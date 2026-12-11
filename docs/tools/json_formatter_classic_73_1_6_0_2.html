@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Format, validate and convert JSON and CSV locally in your browser.">
+<title>JSON Formatter · Classic</title>
+<style>
+:root{--bg:#363036;--fg:#efedef;--ac:#708f7c;--on:#000000;--r:0px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>JSON Formatter · Classic</h1>
+<p class="d">Format, validate and convert JSON and CSV locally in your browser.</p>
+<textarea id="in" aria-label="Input" placeholder='{"hello":"world"}'></textarea>
+<div class="row" id="btns"></div>
+<textarea id="out" readonly aria-label="Output"></textarea>
+<div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var IND=2,SORT=false;
+var inp=$('in'),out=$('out'),err=$('err');
+function act(fn){err.textContent='';try{out.value=fn(inp.value);}catch(e){out.value='';err.textContent=String(e.message||e);}}
+function sortKeys(v){
+ if(Array.isArray(v))return v.map(sortKeys);
+ if(v&&typeof v==='object'){var o={};Object.keys(v).sort().forEach(function(k){o[k]=sortKeys(v[k]);});return o;}
+ return v;
+}
+function parseCSV(t){
+ var rows=[],row=[],f='',q=false,i,c;
+ for(i=0;i<t.length;i++){
+  c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c==='"')q=true;
+  else if(c===','){row.push(f);f='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+  else f+=c;
+ }
+ if(f!==''||row.length){row.push(f);rows.push(row);}
+ return rows;
+}
+function depth(v){
+ if(v&&typeof v==='object'){var xs=Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];});return 1+Math.max.apply(null,[0].concat(xs.map(depth)));}
+ return 0;
+}
+addBtn('Format',function(){act(function(t){var v=JSON.parse(t);return JSON.stringify(SORT?sortKeys(v):v,null,IND);});});
+
+addBtn('Minify',function(){act(function(t){return JSON.stringify(JSON.parse(t));});});
+addBtn('Sort keys: off',function(){SORT=!SORT;this.textContent='Sort keys: '+(SORT?'on':'off');});
+addBtn('CSV to JSON',function(){act(function(t){var r=parseCSV(t),h=r.shift()||[];return JSON.stringify(r.map(function(x){var o={};h.forEach(function(k,j){o[k]=x[j]===undefined?'':x[j];});return o;}),null,IND);});});
+addBtn('JSON to CSV',function(){act(function(t){var d=JSON.parse(t),cols=[];d.forEach(function(r){Object.keys(r).forEach(function(k){if(cols.indexOf(k)<0)cols.push(k);});});function esc(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}return [cols.join(',')].concat(d.map(function(r){return cols.map(function(k){return esc(r[k]);}).join(',');})).join('\n');});});
+addBtn('Depth',function(){act(function(t){return 'Depth: '+depth(JSON.parse(t));});});
+
+})();
+</script>
+</body>
+</html>

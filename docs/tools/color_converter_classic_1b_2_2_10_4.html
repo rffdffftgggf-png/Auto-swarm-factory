@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Convert colours between HEX, RGB and HSL and check contrast.">
+<title>Color Converter · Classic</title>
+<style>
+:root{--bg:#151a2f;--fg:#bdc3db;--ac:#20df78;--on:#000000;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Color Converter · Classic</h1>
+<p class="d">Convert colours between HEX, RGB and HSL and check contrast.</p>
+<div class="row"><input id="hex" type="text" value="#336699" aria-label="Hex colour"></div>
+<div id="out"></div>
+<div id="err" class="err" role="alert"></div>
+<input id="pick" type="color" value="#336699" aria-label="Pick a colour">
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var hexIn=$('hex'),out=$('out'),err=$('err'),HOOKS=[];
+function hex2rgb(v){
+ var m=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim());if(!m)return null;
+ var h=m[1];if(h.length===3)h=h.replace(/./g,function(c){return c+c;});
+ return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];
+}
+function rgb2hex(c){return '#'+c.map(function(x){return ('0'+Math.max(0,Math.min(255,x)).toString(16)).slice(-2);}).join('');}
+function rgb2hsl(r,g,b){
+ r/=255;g/=255;b/=255;
+ var mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2,d=mx-mn;
+ if(d){s=l>0.5?d/(2-mx-mn):d/(mx+mn);if(mx===r)h=(g-b)/d+(g<b?6:0);else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
+ return [Math.round(h)%360,Math.round(s*100),Math.round(l*100)];
+}
+function hsl2rgb(h,s,l){
+ s/=100;l/=100;
+ var a=s*Math.min(l,1-l);
+ function f(n){var k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));}
+ return [f(0),f(8),f(4)];
+}
+function row(label,val,sw){
+ var d=document.createElement('div');d.className='sw';
+ if(sw){var s=document.createElement('span');s.className='chip';s.style.background=sw;d.appendChild(s);}
+ d.appendChild(document.createTextNode(label+': '+val));out.appendChild(d);
+}
+function run(){
+ err.textContent='';out.textContent='';
+ var c=hex2rgb(hexIn.value);
+ if(!c){err.textContent='Enter a valid hex colour such as #336699';return;}
+ row('HEX',rgb2hex(c),rgb2hex(c));row('RGB','rgb('+c.join(', ')+')');
+ HOOKS.forEach(function(h){h(c);});
+}
+hexIn.oninput=run;
+
+HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]);row('HSL','hsl('+h[0]+', '+h[1]+'%, '+h[2]+'%)');});
+function lum(c){return c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}).reduce(function(a,v,i){return a+v*[0.2126,0.7152,0.0722][i];},0);}
+HOOKS.push(function(c){var l=lum(c);row('Contrast on white',((1.05)/(l+0.05)).toFixed(2)+':1');row('Contrast on black',((l+0.05)/0.05).toFixed(2)+':1');});
+HOOKS.push(function(c){var h=rgb2hsl(c[0],c[1],c[2]);for(var i=1;i<=5;i++){var r=hsl2rgb(h[0],h[1],Math.round(i*100/6));row('Shade '+i,rgb2hex(r),rgb2hex(r));}});
+$('pick').oninput=function(){hexIn.value=this.value;run();};
+run();
+})();
+</script>
+</body>
+</html>
