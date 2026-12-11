@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Base64, URL, hex, hashes and more, computed locally in your browser.">
+<title>Encoder / Decoder · Classic</title>
+<style>
+:root{--bg:#000000;--fg:#ffffff;--ac:#7e8f70;--on:#000000;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Encoder / Decoder · Classic</h1>
+<p class="d">Base64, URL, hex, hashes and more, computed locally in your browser.</p>
+<label>Kind <select id="kind"></select></label>
+<textarea id="in" aria-label="Input"></textarea>
+<div class="row" id="btns"></div>
+<textarea id="out" readonly aria-label="Output"></textarea>
+<div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var KINDS={},inp=$('in'),out=$('out'),err=$('err'),kind=$('kind');
+function run(dir){
+ err.textContent='';var k=KINDS[kind.value],f=k&&k[dir];
+ if(!f){err.textContent='Not supported for this kind';return;}
+ Promise.resolve().then(function(){return f(inp.value);}).then(function(r){out.value=r;}).catch(function(e){out.value='';err.textContent=String(e.message||e);});
+}
+function hexOf(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}
+addBtn('Encode',function(){run(0);});
+addBtn('Decode',function(){run(1);});
+
+function b64e(t){var b=new TextEncoder().encode(t),s='';b.forEach(function(x){s+=String.fromCharCode(x);});return btoa(s);}
+function b64d(t){var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new TextDecoder().decode(b);}
+KINDS['base64']=[b64e,b64d];
+KINDS['url']=[encodeURIComponent,decodeURIComponent];
+function rot(t){return t.replace(/[a-z]/gi,function(c){var b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);});}
+KINDS['rot13']=[rot,rot];
+KINDS['html']=[function(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');},function(t){return t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&');}];
+KINDS['sha256']=[function(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(hexOf);}];
+addBtn('New UUID',function(){out.value=crypto.randomUUID?crypto.randomUUID():'UUID not supported';});
+addBtn('Swap in/out',function(){var t=inp.value;inp.value=out.value;out.value=t;});
+addBtn('Copy output',function(){try{navigator.clipboard.writeText(out.value);}catch(e){err.textContent='Copy not available';}});
+
+Object.keys(KINDS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;kind.appendChild(o);});
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Convert between common units instantly in your browser.">
+<title>Unit Converter · Serif</title>
+<style>
+:root{--bg:#d7d9e3;--fg:#3a3d4e;--ac:#5c50af;--on:#ffffff;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:Georgia,'Times New Roman',serif}</style>
+</head>
+<body>
+<main>
+<h1>Unit Converter · Serif</h1>
+<p class="d">Convert between common units instantly in your browser.</p>
+<label>Category <select id="cat"></select></label>
+<div class="row"><input id="val" type="number" step="any" value="1" aria-label="Value"><select id="from" aria-label="From unit"></select><select id="to" aria-label="To unit"></select></div>
+<div class="row" id="btns"></div>
+<p class="big">Result: <output id="out"></output></p>
+<div id="tbl"></div>
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var CATS={},HOOKS=[],DEC=10;
+var cat=$('cat'),val=$('val'),fromS=$('from'),toS=$('to'),out=$('out');
+function conv(c,v,s,d){
+ if(c==='temperature'){var k=s==='C'?v+273.15:(s==='F'?(v-32)*5/9+273.15:v);return d==='C'?k-273.15:(d==='F'?(k-273.15)*9/5+32:k);}
+ return v*CATS[c][s]/CATS[c][d];
+}
+function fillUnits(){
+ var u=Object.keys(CATS[cat.value]);
+ [fromS,toS].forEach(function(s,k){s.textContent='';u.forEach(function(x){var o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o);});s.selectedIndex=Math.min(k,u.length-1);});
+}
+function run(){
+ var v=parseFloat(val.value);
+ out.textContent=isNaN(v)?'':String(+conv(cat.value,v,fromS.value,toS.value).toFixed(DEC));
+ HOOKS.forEach(function(h){h(v);});
+}
+
+CATS["speed"]={"mps": 1.0, "kmh": 0.2777777777777778, "mph": 0.44704, "kn": 0.5144444444444445};
+CATS["temperature"]={"C": null, "F": null, "K": null};
+CATS["area"]={"m2": 1.0, "km2": 1000000.0, "cm2": 0.0001, "ha": 10000.0, "acre": 4046.8564224, "ft2": 0.09290304};
+CATS["time"]={"s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0, "wk": 604800.0};
+addBtn('Swap units',function(){var t=fromS.value;fromS.value=toS.value;toS.value=t;run();});
+
+HOOKS.push(function(v){var t=$('tbl');t.textContent='';if(isNaN(v))return;Object.keys(CATS[cat.value]).forEach(function(u){var d=document.createElement('div');d.textContent=u+': '+(+conv(cat.value,v,fromS.value,u).toFixed(DEC));t.appendChild(d);});});
+
+
+Object.keys(CATS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;cat.appendChild(o);});
+cat.onchange=function(){fillUnits();run();};
+[val,fromS,toS].forEach(function(e){e.oninput=run;e.onchange=run;});
+fillUnits();run();
+
+})();
+</script>
+</body>
+</html>
