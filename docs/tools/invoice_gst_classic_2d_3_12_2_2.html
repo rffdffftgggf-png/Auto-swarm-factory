@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="GST Invoice with live calculations in your browser.">
+<title>GST Invoice · Classic</title>
+<style>
+:root{--bg:#000000;--fg:#dadce0;--ac:#9f7660;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>GST Invoice · Classic</h1>
+<p class="d">GST Invoice with live calculations in your browser.</p>
+<div class="row"><label>Qty <input id="qty" type="number" step="any" value="12"></label><label>Unit price <input id="unit_price" type="number" step="any" value="450"></label><label>Discount pct <input id="discount_pct" type="number" step="any" value="5"></label><label>Gst pct <input id="gst_pct" type="number" step="any" value="18"></label><label>Shipping <input id="shipping" type="number" step="any" value="150"></label><label>Paid <input id="paid" type="number" step="any" value="3000"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var qty=+$('qty').value,unit_price=+$('unit_price').value,discount_pct=+$('discount_pct').value,gst_pct=+$('gst_pct').value,shipping=+$('shipping').value,paid=+$('paid').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](qty, unit_price, discount_pct, gst_pct, shipping, paid);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['subtotal']=(qty, unit_price, discount_pct, gst_pct, shipping, paid)=>qty*unit_price;addBtn('subtotal',function(){run('subtotal');});
+F['taxable']=(qty, unit_price, discount_pct, gst_pct, shipping, paid)=>qty*unit_price*(1-discount_pct/100);addBtn('taxable',function(){run('taxable');});
+F['gst']=(qty, unit_price, discount_pct, gst_pct, shipping, paid)=>qty*unit_price*(1-discount_pct/100)*gst_pct/100;addBtn('gst',function(){run('gst');});
+F['balance_due']=(qty, unit_price, discount_pct, gst_pct, shipping, paid)=>qty*unit_price*(1-discount_pct/100)*(1+gst_pct/100)+shipping-paid;addBtn('balance due',function(){run('balance_due');});
+run();
+})();
+</script>
+</body>
+</html>

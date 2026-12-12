@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ad Campaign ROI with live calculations in your browser.">
+<title>Ad Campaign ROI · Classic</title>
+<style>
+:root{--bg:#000000;--fg:#cfc9ca;--ac:#708f7b;--on:#000000;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Ad Campaign ROI · Classic</h1>
+<p class="d">Ad Campaign ROI with live calculations in your browser.</p>
+<div class="row"><label>Budget <input id="budget" type="number" step="any" value="50000"></label><label>Cpc <input id="cpc" type="number" step="any" value="8"></label><label>Conversion pct <input id="conversion_pct" type="number" step="any" value="2.5"></label><label>Order value <input id="order_value" type="number" step="any" value="1200"></label><label>Margin pct <input id="margin_pct" type="number" step="any" value="35"></label><label>Repeat orders <input id="repeat_orders" type="number" step="any" value="1.5"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var budget=+$('budget').value,cpc=+$('cpc').value,conversion_pct=+$('conversion_pct').value,order_value=+$('order_value').value,margin_pct=+$('margin_pct').value,repeat_orders=+$('repeat_orders').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['orders']=(budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders)=>floor(budget/cpc)*conversion_pct/100;addBtn('orders',function(){run('orders');});
+F['revenue']=(budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders)=>floor(budget/cpc)*conversion_pct/100*order_value;addBtn('revenue',function(){run('revenue');});
+F['cost_per_order']=(budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders)=>budget/(floor(budget/cpc)*conversion_pct/100);addBtn('cost per order',function(){run('cost_per_order');});
+F['roas']=(budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders)=>floor(budget/cpc)*conversion_pct/100*order_value/budget;addBtn('roas',function(){run('roas');});
+F['lifetime_profit']=(budget, cpc, conversion_pct, order_value, margin_pct, repeat_orders)=>floor(budget/cpc)*conversion_pct/100*order_value*repeat_orders*margin_pct/100-budget;addBtn('lifetime profit',function(){run('lifetime_profit');});
+run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Creator Earnings with live calculations in your browser.">
+<title>Creator Earnings · Minimal</title>
+<style>
+:root{--bg:#000000;--fg:#edefef;--ac:#70718f;--on:#ffffff;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Creator Earnings · Minimal</h1>
+<p class="d">Creator Earnings with live calculations in your browser.</p>
+<div class="row"><label>Views <input id="views" type="number" step="any" value="100000"></label><label>Rpm <input id="rpm" type="number" step="any" value="1.5"></label><label>Sponsor <input id="sponsor" type="number" step="any" value="200"></label><label>Videos <input id="videos" type="number" step="any" value="8"></label><label>Cost per video <input id="cost_per_video" type="number" step="any" value="30"></label><label>Growth pct <input id="growth_pct" type="number" step="any" value="5"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {abs,atan,ceil,cos,exp,floor,log10,max,sin,sqrt,tan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var views=+$('views').value,rpm=+$('rpm').value,sponsor=+$('sponsor').value,videos=+$('videos').value,cost_per_video=+$('cost_per_video').value,growth_pct=+$('growth_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](views, rpm, sponsor, videos, cost_per_video, growth_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['ad_income']=(views, rpm, sponsor, videos, cost_per_video, growth_pct)=>views/1000*rpm;addBtn('ad income',function(){run('ad_income');});
+F['total_cost']=(views, rpm, sponsor, videos, cost_per_video, growth_pct)=>videos*cost_per_video;addBtn('total cost',function(){run('total_cost');});
+F['monthly_profit']=(views, rpm, sponsor, videos, cost_per_video, growth_pct)=>views/1000*rpm+sponsor-videos*cost_per_video;addBtn('monthly profit',function(){run('monthly_profit');});
+F['views_to_break_even']=(views, rpm, sponsor, videos, cost_per_video, growth_pct)=>max(0,videos*cost_per_video-sponsor)/rpm*1000;addBtn('views to break even',function(){run('views_to_break_even');});
+F['views_after_year']=(views, rpm, sponsor, videos, cost_per_video, growth_pct)=>views*(1+growth_pct/100)**12;addBtn('views after year',function(){run('views_after_year');});
+run();
+})();
+</script>
+</body>
+</html>

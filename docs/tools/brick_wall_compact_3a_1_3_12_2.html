@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Brick Wall Estimator with live calculations in your browser.">
+<title>Brick Wall Estimator · Compact</title>
+<style>
+:root{--bg:#582b5e;--fg:#f2e9f3;--ac:#20df30;--on:#000000;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{padding:.5rem;font-size:15px}textarea{min-height:5rem}</style>
+</head>
+<body>
+<main>
+<h1>Brick Wall Estimator · Compact</h1>
+<p class="d">Brick Wall Estimator with live calculations in your browser.</p>
+<div class="row"><label>Length m <input id="length_m" type="number" step="any" value="10"></label><label>Height m <input id="height_m" type="number" step="any" value="3"></label><label>Thickness m <input id="thickness_m" type="number" step="any" value="0.23"></label><label>Brick price <input id="brick_price" type="number" step="any" value="9"></label><label>Cement price <input id="cement_price" type="number" step="any" value="400"></label><label>Openings m2 <input id="openings_m2" type="number" step="any" value="4"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var length_m=+$('length_m').value,height_m=+$('height_m').value,thickness_m=+$('thickness_m').value,brick_price=+$('brick_price').value,cement_price=+$('cement_price').value,openings_m2=+$('openings_m2').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](length_m, height_m, thickness_m, brick_price, cement_price, openings_m2);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['volume_m3']=(length_m, height_m, thickness_m, brick_price, cement_price, openings_m2)=>(length_m*height_m-openings_m2)*thickness_m;addBtn('volume m3',function(){run('volume_m3');});
+F['mortar_m3']=(length_m, height_m, thickness_m, brick_price, cement_price, openings_m2)=>(length_m*height_m-openings_m2)*thickness_m*0.3;addBtn('mortar m3',function(){run('mortar_m3');});
+F['cement_bags']=(length_m, height_m, thickness_m, brick_price, cement_price, openings_m2)=>ceil((length_m*height_m-openings_m2)*thickness_m*0.3*1.33/7/0.035);addBtn('cement bags',function(){run('cement_bags');});
+F['material_cost']=(length_m, height_m, thickness_m, brick_price, cement_price, openings_m2)=>ceil((length_m*height_m-openings_m2)*thickness_m*500)*brick_price+ceil((length_m*height_m-openings_m2)*thickness_m*0.3*1.33/7/0.035)*cement_price;addBtn('material cost',function(){run('material_cost');});
+run();
+})();
+</script>
+</body>
+</html>

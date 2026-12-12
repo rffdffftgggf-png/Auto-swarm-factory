@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Cooling Tower Check with live calculations in your browser.">
+<title>Cooling Tower Check · Minimal</title>
+<style>
+:root{--bg:#1e1e26;--fg:#a2a2b2;--ac:#9f9460;--on:#000000;--r:4px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Cooling Tower Check · Minimal</h1>
+<p class="d">Cooling Tower Check with live calculations in your browser.</p>
+<div class="row"><label>Hot c <input id="hot_c" type="number" step="any" value="40"></label><label>Cold c <input id="cold_c" type="number" step="any" value="32"></label><label>Wet bulb c <input id="wet_bulb_c" type="number" step="any" value="28"></label><label>Flow m3h <input id="flow_m3h" type="number" step="any" value="100"></label><label>Cycles <input id="cycles" type="number" step="any" value="4"></label><label>Drift pct <input id="drift_pct" type="number" step="any" value="0.02"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var hot_c=+$('hot_c').value,cold_c=+$('cold_c').value,wet_bulb_c=+$('wet_bulb_c').value,flow_m3h=+$('flow_m3h').value,cycles=+$('cycles').value,drift_pct=+$('drift_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](hot_c, cold_c, wet_bulb_c, flow_m3h, cycles, drift_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['range_c']=(hot_c, cold_c, wet_bulb_c, flow_m3h, cycles, drift_pct)=>hot_c-cold_c;addBtn('range c',function(){run('range_c');});
+F['approach_c']=(hot_c, cold_c, wet_bulb_c, flow_m3h, cycles, drift_pct)=>cold_c-wet_bulb_c;addBtn('approach c',function(){run('approach_c');});
+F['effectiveness_pct']=(hot_c, cold_c, wet_bulb_c, flow_m3h, cycles, drift_pct)=>(hot_c-cold_c)/(hot_c-wet_bulb_c)*100;addBtn('effectiveness pct',function(){run('effectiveness_pct');});
+F['evaporation_m3h']=(hot_c, cold_c, wet_bulb_c, flow_m3h, cycles, drift_pct)=>0.00153*flow_m3h*(hot_c-cold_c);addBtn('evaporation m3h',function(){run('evaporation_m3h');});
+run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compost Mixer with live calculations in your browser.">
+<title>Compost Mixer · Minimal</title>
+<style>
+:root{--bg:#000000;--fg:#eeecf0;--ac:#60969f;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Compost Mixer · Minimal</h1>
+<p class="d">Compost Mixer with live calculations in your browser.</p>
+<div class="row"><label>Green kg <input id="green_kg" type="number" step="any" value="10"></label><label>Brown kg <input id="brown_kg" type="number" step="any" value="20"></label><label>Green cn <input id="green_cn" type="number" step="any" value="20"></label><label>Brown cn <input id="brown_cn" type="number" step="any" value="60"></label><label>Moisture green <input id="moisture_green" type="number" step="any" value="80"></label><label>Moisture brown <input id="moisture_brown" type="number" step="any" value="15"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var green_kg=+$('green_kg').value,brown_kg=+$('brown_kg').value,green_cn=+$('green_cn').value,brown_cn=+$('brown_cn').value,moisture_green=+$('moisture_green').value,moisture_brown=+$('moisture_brown').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['total_kg']=(green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown)=>green_kg+brown_kg;addBtn('total kg',function(){run('total_kg');});
+F['moisture_pct']=(green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown)=>(green_kg*moisture_green+brown_kg*moisture_brown)/(green_kg+brown_kg);addBtn('moisture pct',function(){run('moisture_pct');});
+F['water_to_add_l']=(green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown)=>max(0,(55*(green_kg+brown_kg)-green_kg*moisture_green-brown_kg*moisture_brown)/45);addBtn('water to add l',function(){run('water_to_add_l');});
+F['finished_kg']=(green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown)=>(green_kg+brown_kg)*0.4;addBtn('finished kg',function(){run('finished_kg');});
+F['brown_for_cn30']=(green_kg, brown_kg, green_cn, brown_cn, moisture_green, moisture_brown)=>max(0,green_kg*(30-green_cn)/(brown_cn-30));addBtn('brown for cn30',function(){run('brown_for_cn30');});
+run();
+})();
+</script>
+</body>
+</html>

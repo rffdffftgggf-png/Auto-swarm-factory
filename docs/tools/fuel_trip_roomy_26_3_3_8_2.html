@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Road Trip Cost with live calculations in your browser.">
+<title>Road Trip Cost · Roomy</title>
+<style>
+:root{--bg:#000000;--fg:#eff3e9;--ac:#b120df;--on:#ffffff;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{padding:2rem 1rem;line-height:1.85}</style>
+</head>
+<body>
+<main>
+<h1>Road Trip Cost · Roomy</h1>
+<p class="d">Road Trip Cost with live calculations in your browser.</p>
+<div class="row"><label>Distance km <input id="distance_km" type="number" step="any" value="450"></label><label>Kmpl <input id="kmpl" type="number" step="any" value="15"></label><label>Fuel price <input id="fuel_price" type="number" step="any" value="105"></label><label>Toll <input id="toll" type="number" step="any" value="400"></label><label>People <input id="people" type="number" step="any" value="4"></label><label>Speed kmh <input id="speed_kmh" type="number" step="any" value="60"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var distance_km=+$('distance_km').value,kmpl=+$('kmpl').value,fuel_price=+$('fuel_price').value,toll=+$('toll').value,people=+$('people').value,speed_kmh=+$('speed_kmh').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](distance_km, kmpl, fuel_price, toll, people, speed_kmh);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['fuel_cost']=(distance_km, kmpl, fuel_price, toll, people, speed_kmh)=>distance_km/kmpl*fuel_price;addBtn('fuel cost',function(){run('fuel_cost');});
+F['total']=(distance_km, kmpl, fuel_price, toll, people, speed_kmh)=>distance_km/kmpl*fuel_price+toll;addBtn('total',function(){run('total');});
+F['co2_kg']=(distance_km, kmpl, fuel_price, toll, people, speed_kmh)=>distance_km/kmpl*2.31;addBtn('co2 kg',function(){run('co2_kg');});
+run();
+})();
+</script>
+</body>
+</html>
