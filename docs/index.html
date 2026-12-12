@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swarm Tools</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b6e4f"><link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 <h1>Swarm Tools</h1>
@@ -51,5 +52,6 @@ $('x').onclick = () => { page++; draw(); };
 draw();
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
