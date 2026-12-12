@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lumber Estimator with live calculations in your browser.">
+<title>Lumber Estimator · Roomy</title>
+<style>
+:root{--bg:#eccee4;--fg:#0e070c;--ac:#efcc10;--on:#000000;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{padding:2rem 1rem;line-height:1.85}</style>
+</head>
+<body>
+<main>
+<h1>Lumber Estimator · Roomy</h1>
+<p class="d">Lumber Estimator with live calculations in your browser.</p>
+<div class="row"><label>Length ft <input id="length_ft" type="number" step="any" value="8"></label><label>Width in <input id="width_in" type="number" step="any" value="6"></label><label>Thickness in <input id="thickness_in" type="number" step="any" value="1"></label><label>Boards <input id="boards" type="number" step="any" value="20"></label><label>Price bf <input id="price_bf" type="number" step="any" value="250"></label><label>Waste pct <input id="waste_pct" type="number" step="any" value="15"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var length_ft=+$('length_ft').value,width_in=+$('width_in').value,thickness_in=+$('thickness_in').value,boards=+$('boards').value,price_bf=+$('price_bf').value,waste_pct=+$('waste_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](length_ft, width_in, thickness_in, boards, price_bf, waste_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['total_board_feet']=(length_ft, width_in, thickness_in, boards, price_bf, waste_pct)=>length_ft*width_in*thickness_in/12*boards;addBtn('total board feet',function(){run('total_board_feet');});
+F['volume_m3']=(length_ft, width_in, thickness_in, boards, price_bf, waste_pct)=>length_ft*width_in*thickness_in/12*boards*0.002359737;addBtn('volume m3',function(){run('volume_m3');});
+F['coverage_sqft']=(length_ft, width_in, thickness_in, boards, price_bf, waste_pct)=>length_ft*width_in/12*boards;addBtn('coverage sqft',function(){run('coverage_sqft');});
+run();
+})();
+</script>
+</body>
+</html>

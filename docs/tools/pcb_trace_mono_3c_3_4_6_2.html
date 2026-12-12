@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="IPC-2221 trace width, resistance and losses.">
+<title>PCB Trace Designer · Mono</title>
+<style>
+:root{--bg:#3a5770;--fg:#f2f5f7;--ac:#30cf84;--on:#000000;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Verdana,Geneva,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:ui-monospace,Menlo,Consolas,monospace}h1{text-transform:uppercase;letter-spacing:.05em}</style>
+</head>
+<body>
+<main>
+<h1>PCB Trace Designer · Mono</h1>
+<p class="d">IPC-2221 trace width, resistance and losses.</p>
+<div class="row"><label>Current A <input id="I" type="number" step="any" value="2"></label><label>Temp rise C <input id="dT" type="number" step="any" value="10"></label><label>Copper oz <input id="oz" type="number" step="any" value="1"></label><label>Length mm <input id="L" type="number" step="any" value="100"></label><label>Your width mm <input id="W" type="number" step="any" value="1"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const width=(I,dT,oz,k)=>Math.pow(I/(k*Math.pow(dT,0.44)),1/0.725)/(1.378*oz)*0.0254,res=(L,W,oz)=>1.724e-8*(L/1000)/(W/1000*oz*35e-6);
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var I=+$('I').value,dT=+$('dT').value,oz=+$('oz').value,L=+$('L').value,W=+$('W').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](I, dT, oz, L, W);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['resistance_mohm']=(I, dT, oz, L, W)=>res(L,W,oz)*1000;addBtn('resistance mohm',function(){run('resistance_mohm');});
+F['voltage_drop_mv']=(I, dT, oz, L, W)=>I*res(L,W,oz)*1000;addBtn('voltage drop mv',function(){run('voltage_drop_mv');});
+F['power_loss_mw']=(I, dT, oz, L, W)=>I**2*res(L,W,oz)*1000;addBtn('power loss mw',function(){run('power_loss_mw');});
+F['max_current_a']=(I, dT, oz, L, W)=>0.048*Math.pow(dT,0.44)*Math.pow(W/0.0254*1.378*oz,0.725);addBtn('max current a',function(){run('max_current_a');});
+run();
+})();
+</script>
+</body>
+</html>

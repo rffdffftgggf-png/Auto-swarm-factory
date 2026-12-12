@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Painting Estimator with live calculations in your browser.">
+<title>Painting Estimator · Classic</title>
+<style>
+:root{--bg:#8d5995;--fg:#f6f3f7;--ac:#40bf60;--on:#000000;--r:4px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Painting Estimator · Classic</h1>
+<p class="d">Painting Estimator with live calculations in your browser.</p>
+<div class="row"><label>Length m <input id="length_m" type="number" step="any" value="5"></label><label>Width m <input id="width_m" type="number" step="any" value="4"></label><label>Height m <input id="height_m" type="number" step="any" value="3"></label><label>Openings m2 <input id="openings_m2" type="number" step="any" value="5"></label><label>Coats <input id="coats" type="number" step="any" value="2"></label><label>Coverage m2 <input id="coverage_m2" type="number" step="any" value="12"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var length_m=+$('length_m').value,width_m=+$('width_m').value,height_m=+$('height_m').value,openings_m2=+$('openings_m2').value,coats=+$('coats').value,coverage_m2=+$('coverage_m2').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](length_m, width_m, height_m, openings_m2, coats, coverage_m2);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['ceiling_area']=(length_m, width_m, height_m, openings_m2, coats, coverage_m2)=>length_m*width_m;addBtn('ceiling area',function(){run('ceiling_area');});
+F['putty_kg']=(length_m, width_m, height_m, openings_m2, coats, coverage_m2)=>(2*(length_m+width_m)*height_m-openings_m2+length_m*width_m)*1.2;addBtn('putty kg',function(){run('putty_kg');});
+F['labour_days']=(length_m, width_m, height_m, openings_m2, coats, coverage_m2)=>ceil((2*(length_m+width_m)*height_m-openings_m2+length_m*width_m)*coats/100);addBtn('labour days',function(){run('labour_days');});
+run();
+})();
+</script>
+</body>
+</html>
