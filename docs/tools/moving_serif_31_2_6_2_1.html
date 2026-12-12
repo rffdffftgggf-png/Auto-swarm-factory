@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Moving Cost Planner with live calculations in your browser.">
+<title>Moving Cost Planner · Serif</title>
+<style>
+:root{--bg:#cceed8;--fg:#060e09;--ac:#ff0060;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:Georgia,'Times New Roman',serif}</style>
+</head>
+<body>
+<main>
+<h1>Moving Cost Planner · Serif</h1>
+<p class="d">Moving Cost Planner with live calculations in your browser.</p>
+<div class="row"><label>Boxes <input id="boxes" type="number" step="any" value="40"></label><label>Box m3 <input id="box_m3" type="number" step="any" value="0.08"></label><label>Furniture m3 <input id="furniture_m3" type="number" step="any" value="12"></label><label>Truck m3 <input id="truck_m3" type="number" step="any" value="18"></label><label>Rate per km <input id="rate_per_km" type="number" step="any" value="45"></label><label>Distance km <input id="distance_km" type="number" step="any" value="120"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var boxes=+$('boxes').value,box_m3=+$('box_m3').value,furniture_m3=+$('furniture_m3').value,truck_m3=+$('truck_m3').value,rate_per_km=+$('rate_per_km').value,distance_km=+$('distance_km').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](boxes, box_m3, furniture_m3, truck_m3, rate_per_km, distance_km);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['box_volume']=(boxes, box_m3, furniture_m3, truck_m3, rate_per_km, distance_km)=>boxes*box_m3;addBtn('box volume',function(){run('box_volume');});
+F['transport_cost']=(boxes, box_m3, furniture_m3, truck_m3, rate_per_km, distance_km)=>ceil((boxes*box_m3+furniture_m3)/truck_m3)*distance_km*rate_per_km;addBtn('transport cost',function(){run('transport_cost');});
+F['loading_hours']=(boxes, box_m3, furniture_m3, truck_m3, rate_per_km, distance_km)=>(boxes*box_m3+furniture_m3)/4;addBtn('loading hours',function(){run('loading_hours');});
+run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Baker&#x27;s Percentage with live calculations in your browser.">
+<title>Baker&#x27;s Percentage · Serif</title>
+<style>
+:root{--bg:#dbdfdc;--fg:#0a0b0a;--ac:#8f708a;--on:#000000;--r:4px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:Georgia,'Times New Roman',serif}</style>
+</head>
+<body>
+<main>
+<h1>Baker&#x27;s Percentage · Serif</h1>
+<p class="d">Baker&#x27;s Percentage with live calculations in your browser.</p>
+<div class="row"><label>Flour g <input id="flour_g" type="number" step="any" value="1000"></label><label>Water pct <input id="water_pct" type="number" step="any" value="68"></label><label>Salt pct <input id="salt_pct" type="number" step="any" value="2"></label><label>Yeast pct <input id="yeast_pct" type="number" step="any" value="1"></label><label>Piece g <input id="piece_g" type="number" step="any" value="400"></label><label>Bake loss pct <input id="bake_loss_pct" type="number" step="any" value="12"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var flour_g=+$('flour_g').value,water_pct=+$('water_pct').value,salt_pct=+$('salt_pct').value,yeast_pct=+$('yeast_pct').value,piece_g=+$('piece_g').value,bake_loss_pct=+$('bake_loss_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](flour_g, water_pct, salt_pct, yeast_pct, piece_g, bake_loss_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['salt_g']=(flour_g, water_pct, salt_pct, yeast_pct, piece_g, bake_loss_pct)=>flour_g*salt_pct/100;addBtn('salt g',function(){run('salt_g');});
+F['yeast_g']=(flour_g, water_pct, salt_pct, yeast_pct, piece_g, bake_loss_pct)=>flour_g*yeast_pct/100;addBtn('yeast g',function(){run('yeast_g');});
+F['pieces']=(flour_g, water_pct, salt_pct, yeast_pct, piece_g, bake_loss_pct)=>floor(flour_g*(1+(water_pct+salt_pct+yeast_pct)/100)/piece_g);addBtn('pieces',function(){run('pieces');});
+run();
+})();
+</script>
+</body>
+</html>

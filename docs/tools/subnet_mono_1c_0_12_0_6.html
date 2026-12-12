@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Subnet Sizer with live calculations in your browser.">
+<title>Subnet Sizer · Mono</title>
+<style>
+:root{--bg:#788646;--fg:#0c0d08;--ac:#3093cf;--on:#000000;--r:0px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:ui-monospace,Menlo,Consolas,monospace}h1{text-transform:uppercase;letter-spacing:.05em}</style>
+</head>
+<body>
+<main>
+<h1>Subnet Sizer · Mono</h1>
+<p class="d">Subnet Sizer with live calculations in your browser.</p>
+<div class="row"><label>Prefix <input id="prefix" type="number" step="any" value="24"></label><label>Hosts needed <input id="hosts_needed" type="number" step="any" value="50"></label><label>New prefix <input id="new_prefix" type="number" step="any" value="26"></label><label>Sites <input id="sites" type="number" step="any" value="5"></label><label>Reserved <input id="reserved" type="number" step="any" value="5"></label><label>Growth pct <input id="growth_pct" type="number" step="any" value="40"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var prefix=+$('prefix').value,hosts_needed=+$('hosts_needed').value,new_prefix=+$('new_prefix').value,sites=+$('sites').value,reserved=+$('reserved').value,growth_pct=+$('growth_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](prefix, hosts_needed, new_prefix, sites, reserved, growth_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['fit_prefix']=(prefix, hosts_needed, new_prefix, sites, reserved, growth_pct)=>32-ceil(log(hosts_needed+2)/log(2));addBtn('fit prefix',function(){run('fit_prefix');});
+F['child_subnets']=(prefix, hosts_needed, new_prefix, sites, reserved, growth_pct)=>2**(new_prefix-prefix);addBtn('child subnets',function(){run('child_subnets');});
+F['cloud_usable']=(prefix, hosts_needed, new_prefix, sites, reserved, growth_pct)=>2**(32-prefix)-reserved;addBtn('cloud usable',function(){run('cloud_usable');});
+run();
+})();
+</script>
+</body>
+</html>

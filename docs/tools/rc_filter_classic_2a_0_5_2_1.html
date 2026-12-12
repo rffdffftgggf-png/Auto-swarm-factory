@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="RC Filter Designer with live calculations in your browser.">
+<title>RC Filter Designer · Classic</title>
+<style>
+:root{--bg:#466545;--fg:#f3f6f3;--ac:#5082af;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>RC Filter Designer · Classic</h1>
+<p class="d">RC Filter Designer with live calculations in your browser.</p>
+<div class="row"><label>R ohm <input id="r_ohm" type="number" step="any" value="1000"></label><label>C nf <input id="c_nf" type="number" step="any" value="100"></label><label>Freq hz <input id="freq_hz" type="number" step="any" value="5000"></label><label>Vin <input id="vin" type="number" step="any" value="5"></label><label>R top <input id="r_top" type="number" step="any" value="10000"></label><label>R bottom <input id="r_bottom" type="number" step="any" value="4700"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var r_ohm=+$('r_ohm').value,c_nf=+$('c_nf').value,freq_hz=+$('freq_hz').value,vin=+$('vin').value,r_top=+$('r_top').value,r_bottom=+$('r_bottom').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](r_ohm, c_nf, freq_hz, vin, r_top, r_bottom);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['time_constant_us']=(r_ohm, c_nf, freq_hz, vin, r_top, r_bottom)=>r_ohm*c_nf/1000;addBtn('time constant us',function(){run('time_constant_us');});
+F['gain_db']=(r_ohm, c_nf, freq_hz, vin, r_top, r_bottom)=>20*log10(1/sqrt(1+(2*pi*freq_hz*r_ohm*c_nf*1e-9)**2));addBtn('gain db',function(){run('gain_db');});
+F['divider_v']=(r_ohm, c_nf, freq_hz, vin, r_top, r_bottom)=>vin*r_bottom/(r_top+r_bottom);addBtn('divider v',function(){run('divider_v');});
+run();
+})();
+</script>
+</body>
+</html>

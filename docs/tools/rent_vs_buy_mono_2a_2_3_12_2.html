@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Rent vs Buy with live calculations in your browser.">
+<title>Rent vs Buy · Mono</title>
+<style>
+:root{--bg:#604a5a;--fg:#d1c7cf;--ac:#809f60;--on:#000000;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{font-family:ui-monospace,Menlo,Consolas,monospace}h1{text-transform:uppercase;letter-spacing:.05em}</style>
+</head>
+<body>
+<main>
+<h1>Rent vs Buy · Mono</h1>
+<p class="d">Rent vs Buy with live calculations in your browser.</p>
+<div class="row"><label>Price <input id="price" type="number" step="any" value="5000000"></label><label>Down pct <input id="down_pct" type="number" step="any" value="20"></label><label>Rate pct <input id="rate_pct" type="number" step="any" value="9"></label><label>Years <input id="years" type="number" step="any" value="20"></label><label>Rent <input id="rent" type="number" step="any" value="15000"></label><label>Rent rise pct <input id="rent_rise_pct" type="number" step="any" value="5"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var price=+$('price').value,down_pct=+$('down_pct').value,rate_pct=+$('rate_pct').value,years=+$('years').value,rent=+$('rent').value,rent_rise_pct=+$('rent_rise_pct').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](price, down_pct, rate_pct, years, rent, rent_rise_pct);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['loan']=(price, down_pct, rate_pct, years, rent, rent_rise_pct)=>price*(1-down_pct/100);addBtn('loan',function(){run('loan');});
+F['total_buy']=(price, down_pct, rate_pct, years, rent, rent_rise_pct)=>price*down_pct/100+years*12*price*(1-down_pct/100)*(rate_pct/1200)/(1-(1+rate_pct/1200)**(0-years*12));addBtn('total buy',function(){run('total_buy');});
+F['rental_yield_pct']=(price, down_pct, rate_pct, years, rent, rent_rise_pct)=>rent*12/price*100;addBtn('rental yield pct',function(){run('rental_yield_pct');});
+run();
+})();
+</script>
+</body>
+</html>

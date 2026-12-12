@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Finance Lab X Geo Lab X Csv Tools tools that run entirely in your browser.">
+<title>Finance Lab X Geo Lab X Csv Tools · Compact</title>
+<style>
+:root{--bg:#7e4686;--fg:#ffffff;--ac:#cf3f30;--on:#ffffff;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{padding:.5rem;font-size:15px}textarea{min-height:5rem}</style>
+</head>
+<body>
+<main>
+<h1>Finance Lab X Geo Lab X Csv Tools · Compact</h1>
+<p class="d">Finance Lab X Geo Lab X Csv Tools tools that run entirely in your browser.</p>
+<label>Operation <select id="kind"></select></label>
+<textarea id="in" aria-label="Input"></textarea>
+<div class="row" id="btns"></div>
+<textarea id="out" readonly aria-label="Output"></textarea>
+<div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var T={},inp=$('in'),out=$('out'),err=$('err'),kind=$('kind');
+var DAYS='Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(' ');
+var NATO='Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey Xray Yankee Zulu'.split(' ');
+var MORSE={},UNMORSE={};'.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --..'.split(' ').forEach((m,i)=>{var c=String.fromCharCode(65+i);MORSE[c]=m;UNMORSE[m]=c;});
+var RM=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+const n=x=>typeof x==='number'?String(Math.round(x*1e6)/1e6):String(x);
+const sum=v=>v.reduce((p,x)=>p+x,0),srt=v=>[...v].sort((x,y)=>x-y),uniq=v=>[...new Set(v)];
+const rng=(l,h)=>Array.from({length:Math.max(0,Math.floor(h)-l+1)},(_,i)=>l+i);
+const gcd=(x,y)=>y?gcd(y,x%y):x,fact=k=>rng(2,Math.min(k,170)).reduce((p,x)=>p*x,1);
+const isPrime=i=>rng(2,Math.sqrt(i)).every(q=>i%q);
+const words=t=>t.split(/\s+/).filter(Boolean),cap=x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase(),cnt=(v,x)=>v.filter(y=>y===x).length;
+const roman=v=>{let o='';for(const[k,t]of RM)while(k<=v&&v<=7998){o+=t;v-=k;}return o;};
+const unroman=t=>{const v=[...t.trim().toUpperCase()].map(c=>({I:1,V:5,X:10,L:50,C:100,D:500,M:1000})[c]);return sum(v.map((x,i)=>x<Math.max(0,...v.slice(i+1))?-x:x));};
+const fib=k=>{const o=[];let x=0,y=1;for(let i=0;i<k;i++){o.push(x);[x,y]=[y,x+y];}return o;};
+const collatz=v=>{const o=[v];while(v>1&&o.length<1000){v=v%2?3*v+1:v/2;o.push(v);}return o;};
+const shift=(t,k)=>t.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+k)%26+b);});
+const d=t=>(t.match(/[0-9]/g)||[]).map(Number);
+const luhn=t=>{const v=d(t).reverse();return v.length>1&&sum(v.map((x,i)=>i%2?(x>4?x*2-9:x*2):x))%10===0;};
+const balanced=t=>{const k=[];for(const c of t){if('([{'.includes(c))k.push(c);else if(')]}'.includes(c)&&k.pop()!=='([{'[')]}'.indexOf(c)])return false;}return !k.length;};
+const date=t=>new Date(t.trim()+'T00:00:00Z');
+const lev=(x,y)=>{let row=rng(0,y.length);[...x].forEach((c,i)=>{const nw=[i+1];[...y].forEach((e,j)=>nw.push(Math.min(nw[j]+1,row[j+1]+1,row[j]+(c!==e))));row=nw;});return row[y.length];};
+const run1=(k,s)=>n(T[k](s,(s.match(/(?<![\d-])-?\d+(?:\.\d+)?(?:e\d+)?|\d+(?:\.\d+)?(?:e\d+)?/g)||[]).map(Number),words(s),s.split('\n')));
+function apply(){err.textContent='';out.value='';try{var r=run1(kind.value,inp.value);if(/NaN|undefined|Infinity/.test(r))throw new Error('Check the input');out.value=r;}catch(e){err.textContent=String(e.message||e);}}
+addBtn('Apply',apply);
+var SAMPLE={};
+T["geo_lab_haversine_km"]=(s,a,w,L)=>((r)=>2*6371.0088*Math.asin(Math.sqrt(Math.sin((r(a[2])-r(a[0]))/2)**2+Math.cos(r(a[0]))*Math.cos(r(a[2]))*Math.sin((r(a[3])-r(a[1]))/2)**2)))(x=>x*Math.PI/180);SAMPLE["geo_lab_haversine_km"]="22.5726 88.3639 11.6234 92.7265";
+T["geo_lab_bearing_deg"]=(s,a,w,L)=>((r)=>(Math.atan2(Math.sin(r(a[3]-a[1]))*Math.cos(r(a[2])),Math.cos(r(a[0]))*Math.sin(r(a[2]))-Math.sin(r(a[0]))*Math.cos(r(a[2]))*Math.cos(r(a[3]-a[1])))*180/Math.PI+360)%360)(x=>x*Math.PI/180);SAMPLE["geo_lab_bearing_deg"]="22.5726 88.3639 11.6234 92.7265";
+T["csv_tools_csv_data_rows"]=(s,a,w,L)=>L.slice(1).filter(l=>l.trim()).length;SAMPLE["csv_tools_csv_data_rows"]="id,name,qty\n1,rice,10\n2,dal,5";
+T["geo_lab_dd_to_dms"]=(s,a,w,L)=>((v)=>Math.trunc(v)+' '+Math.trunc((v-Math.trunc(v))*60)+' '+n(Math.round(((v-Math.trunc(v))*60-Math.trunc((v-Math.trunc(v))*60))*60*100)/100))(Math.abs(a[0]));SAMPLE["geo_lab_dd_to_dms"]="11.6234";
+T["csv_tools_csv_to_pipe"]=(s,a,w,L)=>L.map(l=>l.replace(/,/g,' | ')).join('\n');SAMPLE["csv_tools_csv_to_pipe"]="id,name\n1,rice";
+T["finance_lab_npv"]=(s,a,w,L)=>sum(a.slice(1).map((v,i)=>v/Math.pow(1+a[0]/100,i)));SAMPLE["finance_lab_npv"]="10 -100 110";
+T["geo_lab_utm_zone"]=(s,a,w,L)=>Math.floor((a[0]+180)/6)+1;SAMPLE["geo_lab_utm_zone"]="88.36";
+T["geo_lab_km_to_nautical_miles"]=(s,a,w,L)=>a[0]/1.852;SAMPLE["geo_lab_km_to_nautical_miles"]="1300";
+
+Object.keys(T).forEach(k=>{var o=document.createElement('option');o.value=k;o.textContent=k;kind.appendChild(o);});
+kind.onchange=function(){inp.value=SAMPLE[kind.value];apply();};
+kind.onchange();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Loan Planner with live calculations in your browser.">
+<title>Loan Planner · Compact</title>
+<style>
+:root{--bg:#656a40;--fg:#f6f7f3;--ac:#bf5840;--on:#000000;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+body{padding:.5rem;font-size:15px}textarea{min-height:5rem}</style>
+</head>
+<body>
+<main>
+<h1>Loan Planner · Compact</h1>
+<p class="d">Loan Planner with live calculations in your browser.</p>
+<div class="row"><label>Principal <input id="principal" type="number" step="any" value="500000"></label><label>Rate pct <input id="rate_pct" type="number" step="any" value="10"></label><label>Months <input id="months" type="number" step="any" value="60"></label><label>Extra <input id="extra" type="number" step="any" value="2000"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var principal=+$('principal').value,rate_pct=+$('rate_pct').value,months=+$('months').value,extra=+$('extra').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](principal, rate_pct, months, extra);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['monthly_emi']=(principal, rate_pct, months, extra)=>principal*(rate_pct/1200)/(1-(1+rate_pct/1200)**(0-months));addBtn('monthly emi',function(){run('monthly_emi');});
+F['total_interest']=(principal, rate_pct, months, extra)=>months*principal*(rate_pct/1200)/(1-(1+rate_pct/1200)**(0-months))-principal;addBtn('total interest',function(){run('total_interest');});
+F['first_month_principal']=(principal, rate_pct, months, extra)=>principal*(rate_pct/1200)/(1-(1+rate_pct/1200)**(0-months))-principal*rate_pct/1200;addBtn('first month principal',function(){run('first_month_principal');});
+F['months_with_extra']=(principal, rate_pct, months, extra)=>ceil(0-log(1-principal*rate_pct/1200/(principal*(rate_pct/1200)/(1-(1+rate_pct/1200)**(0-months))+extra))/log(1+rate_pct/1200));addBtn('months with extra',function(){run('months_with_extra');});
+run();
+})();
+</script>
+</body>
+</html>

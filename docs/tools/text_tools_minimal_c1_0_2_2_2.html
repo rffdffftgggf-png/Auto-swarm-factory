@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Case conversion, slugs, line sorting and counting, all offline in your browser.">
+<title>Text Tools · Minimal</title>
+<style>
+:root{--bg:#d7e1e3;--fg:#1d2527;--ac:#af9750;--on:#000000;--r:2px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Text Tools · Minimal</h1>
+<p class="d">Case conversion, slugs, line sorting and counting, all offline in your browser.</p>
+<label>Operation <select id="kind"></select></label>
+<textarea id="in" aria-label="Input"></textarea>
+<div class="row" id="btns"></div>
+<textarea id="out" readonly aria-label="Output"></textarea>
+<div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+
+var T={},inp=$('in'),out=$('out'),err=$('err'),kind=$('kind');
+function apply(){err.textContent='';var f=T[kind.value];if(!f){err.textContent='Choose an operation';return;}try{out.value=f(inp.value);}catch(e){err.textContent=String(e.message||e);}}
+addBtn('Apply',apply);
+
+T['upper']=function(t){return t.toUpperCase();};
+T['reverse']=function(t){return t.split('\n').reverse().join('\n');};
+T['squeeze']=function(t){return t.replace(/\s+/g,' ').trim();};
+
+Object.keys(T).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;kind.appendChild(o);});
+kind.onchange=apply;
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Z statistic, 95 percent interval and sample size for a target margin.">
+<title>Z Test and Confidence Interval · Bold</title>
+<style>
+:root{--bg:#61818d;--fg:#090b0c;--ac:#6550af;--on:#ffffff;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+h1{font-size:2.3rem}button{text-transform:uppercase;letter-spacing:.04em}</style>
+</head>
+<body>
+<main>
+<h1>Z Test and Confidence Interval · Bold</h1>
+<p class="d">Z statistic, 95 percent interval and sample size for a target margin.</p>
+<div class="row"><label>Sample mean <input id="xbar" type="number" step="any" value="52"></label><label>Hypothesised mean <input id="mu0" type="number" step="any" value="50"></label><label>Known sd <input id="sd" type="number" step="any" value="8"></label><label>Sample size <input id="n" type="number" step="any" value="64"></label><label>Desired margin <input id="margin" type="number" step="any" value="1.5"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,abs,sqrt,sin,cos,tan,atan,acos,exp}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var xbar=+$('xbar').value,mu0=+$('mu0').value,sd=+$('sd').value,n=+$('n').value,margin=+$('margin').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](xbar, mu0, sd, n, margin);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['z_score']=(xbar, mu0, sd, n, margin)=>(xbar-mu0)/(sd/sqrt(n));addBtn('z score',function(){run('z_score');});
+F['ci_high']=(xbar, mu0, sd, n, margin)=>xbar+1.96*sd/sqrt(n);addBtn('ci high',function(){run('ci_high');});
+run();
+})();
+</script>
+</body>
+</html>

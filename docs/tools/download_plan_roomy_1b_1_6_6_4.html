@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Data Plan Planner with live calculations in your browser.">
+<title>Data Plan Planner · Roomy</title>
+<style>
+:root{--bg:#9480b2;--fg:#0a080c;--ac:#4440bf;--on:#ffffff;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{padding:2rem 1rem;line-height:1.85}</style>
+</head>
+<body>
+<main>
+<h1>Data Plan Planner · Roomy</h1>
+<p class="d">Data Plan Planner with live calculations in your browser.</p>
+<div class="row"><label>Video hours <input id="video_hours" type="number" step="any" value="2"></label><label>Mb per hour <input id="mb_per_hour" type="number" step="any" value="900"></label><label>Calls hours <input id="calls_hours" type="number" step="any" value="1"></label><label>Call mb per hour <input id="call_mb_per_hour" type="number" step="any" value="500"></label><label>Plan gb <input id="plan_gb" type="number" step="any" value="45"></label><label>Plan days <input id="plan_days" type="number" step="any" value="28"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var video_hours=+$('video_hours').value,mb_per_hour=+$('mb_per_hour').value,calls_hours=+$('calls_hours').value,call_mb_per_hour=+$('call_mb_per_hour').value,plan_gb=+$('plan_gb').value,plan_days=+$('plan_days').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](video_hours, mb_per_hour, calls_hours, call_mb_per_hour, plan_gb, plan_days);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['video_mb_day']=(video_hours, mb_per_hour, calls_hours, call_mb_per_hour, plan_gb, plan_days)=>video_hours*mb_per_hour;addBtn('video mb day',function(){run('video_mb_day');});
+F['call_mb_day']=(video_hours, mb_per_hour, calls_hours, call_mb_per_hour, plan_gb, plan_days)=>calls_hours*call_mb_per_hour;addBtn('call mb day',function(){run('call_mb_day');});
+F['period_gb']=(video_hours, mb_per_hour, calls_hours, call_mb_per_hour, plan_gb, plan_days)=>(video_hours*mb_per_hour+calls_hours*call_mb_per_hour)*plan_days/1000;addBtn('period gb',function(){run('period_gb');});
+F['days_lasting']=(video_hours, mb_per_hour, calls_hours, call_mb_per_hour, plan_gb, plan_days)=>plan_gb*1000/(video_hours*mb_per_hour+calls_hours*call_mb_per_hour);addBtn('days lasting',function(){run('days_lasting');});
+run();
+})();
+</script>
+</body>
+</html>

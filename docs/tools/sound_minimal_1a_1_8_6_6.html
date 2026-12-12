@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sound Level Lab with live calculations in your browser.">
+<title>Sound Level Lab · Minimal</title>
+<style>
+:root{--bg:#9d63ad;--fg:#0c080d;--ac:#30cfcf;--on:#000000;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{max-width:560px}</style>
+</head>
+<body>
+<main>
+<h1>Sound Level Lab · Minimal</h1>
+<p class="d">Sound Level Lab with live calculations in your browser.</p>
+<div class="row"><label>Level db <input id="level_db" type="number" step="any" value="90"></label><label>Distance1 <input id="distance1" type="number" step="any" value="1"></label><label>Distance2 <input id="distance2" type="number" step="any" value="8"></label><label>Sources <input id="sources" type="number" step="any" value="4"></label><label>Freq hz <input id="freq_hz" type="number" step="any" value="440"></label><label>Temp c <input id="temp_c" type="number" step="any" value="20"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,sqrt,sin,cos,atan}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var level_db=+$('level_db').value,distance1=+$('distance1').value,distance2=+$('distance2').value,sources=+$('sources').value,freq_hz=+$('freq_hz').value,temp_c=+$('temp_c').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](level_db, distance1, distance2, sources, freq_hz, temp_c);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['combined_db']=(level_db, distance1, distance2, sources, freq_hz, temp_c)=>level_db+10*log10(sources);addBtn('combined db',function(){run('combined_db');});
+F['sound_speed']=(level_db, distance1, distance2, sources, freq_hz, temp_c)=>331.3*sqrt(1+temp_c/273.15);addBtn('sound speed',function(){run('sound_speed');});
+F['wavelength_m']=(level_db, distance1, distance2, sources, freq_hz, temp_c)=>331.3*sqrt(1+temp_c/273.15)/freq_hz;addBtn('wavelength m',function(){run('wavelength_m');});
+run();
+})();
+</script>
+</body>
+</html>

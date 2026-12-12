@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Pump Sizer with live calculations in your browser.">
+<title>Pump Sizer · Classic</title>
+<style>
+:root{--bg:#9dd9a7;--fg:#070e08;--ac:#be10ef;--on:#ffffff;--r:0px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Pump Sizer · Classic</h1>
+<p class="d">Pump Sizer with live calculations in your browser.</p>
+<div class="row"><label>Flow m3h <input id="flow_m3h" type="number" step="any" value="20"></label><label>Head m <input id="head_m" type="number" step="any" value="30"></label><label>Density <input id="density" type="number" step="any" value="1000"></label><label>Pump eff <input id="pump_eff" type="number" step="any" value="70"></label><label>Motor eff <input id="motor_eff" type="number" step="any" value="90"></label><label>Tariff <input id="tariff" type="number" step="any" value="8"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var flow_m3h=+$('flow_m3h').value,head_m=+$('head_m').value,density=+$('density').value,pump_eff=+$('pump_eff').value,motor_eff=+$('motor_eff').value,tariff=+$('tariff').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](flow_m3h, head_m, density, pump_eff, motor_eff, tariff);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['electric_kw']=(flow_m3h, head_m, density, pump_eff, motor_eff, tariff)=>density*9.80665*flow_m3h/3600*head_m/1000/(pump_eff/100)/(motor_eff/100);addBtn('electric kw',function(){run('electric_kw');});
+F['daily_kwh_8h']=(flow_m3h, head_m, density, pump_eff, motor_eff, tariff)=>8*density*9.80665*flow_m3h/3600*head_m/1000/(pump_eff/100)/(motor_eff/100);addBtn('daily kwh 8h',function(){run('daily_kwh_8h');});
+F['daily_cost']=(flow_m3h, head_m, density, pump_eff, motor_eff, tariff)=>tariff*8*density*9.80665*flow_m3h/3600*head_m/1000/(pump_eff/100)/(motor_eff/100);addBtn('daily cost',function(){run('daily_cost');});
+F['pressure_bar']=(flow_m3h, head_m, density, pump_eff, motor_eff, tariff)=>density*9.80665*head_m/100000;addBtn('pressure bar',function(){run('pressure_bar');});
+run();
+})();
+</script>
+</body>
+</html>

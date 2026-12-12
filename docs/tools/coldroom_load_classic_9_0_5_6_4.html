@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Transmission and product load, refrigeration capacity and compressor duty.">
+<title>Cold Room Heat Load · Classic</title>
+<style>
+:root{--bg:#597e95;--fg:#080b0c;--ac:#bfab40;--on:#000000;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.6rem;margin:.2rem 0}
+.d{margin:.2rem 0 1rem}
+label{display:block;margin:.5rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:var(--r);padding:.5rem .7rem;margin:.25rem .25rem .25rem 0;max-width:100%}
+textarea{width:100%;min-height:8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;font-weight:600;color:var(--on);background:var(--ac);border:2px solid var(--ac);border-radius:var(--r);padding:.5rem 1rem;margin:.25rem .25rem .25rem 0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+a{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.big{font-size:1.4rem;font-weight:700}
+.err{font-weight:700;min-height:1.2em}
+.sw{margin:.3rem 0}
+.chip{display:inline-block;width:1.2em;height:1.2em;border:1px solid var(--fg);border-radius:var(--r);vertical-align:middle;margin-right:.5em}
+main{border:2px solid var(--fg);border-radius:var(--r);padding:1.25rem}</style>
+</head>
+<body>
+<main>
+<h1>Cold Room Heat Load · Classic</h1>
+<p class="d">Transmission and product load, refrigeration capacity and compressor duty.</p>
+<div class="row"><label>Length m <input id="l" type="number" step="any" value="6"></label><label>Width m <input id="w" type="number" step="any" value="4"></label><label>Height m <input id="h" type="number" step="any" value="3"></label><label>U value W/m2K <input id="u" type="number" step="any" value="0.25"></label><label>Outside C <input id="t_out" type="number" step="any" value="35"></label><label>Room C <input id="t_in" type="number" step="any" value="-18"></label><label>Product kg per day <input id="kg_day" type="number" step="any" value="2000"></label><label>Specific heat kJ/kgK <input id="cp" type="number" step="any" value="3.2"></label><label>Product entry C <input id="t_prod" type="number" step="any" value="5"></label><label>Compressor kW <input id="cap_kw" type="number" step="any" value="15"></label></div><div class="row" id="btns"></div><textarea id="out" readonly aria-label="Results"></textarea><div id="err" class="err" role="alert"></div>
+
+<p><a href="../index.html">All tools</a></p>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i);}
+function addBtn(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;$('btns').appendChild(b);}
+const {ceil,floor,log,log10,max,min,abs,sqrt,sin,cos,tan,atan,acos,exp}=Math,pi=Math.PI;
+var F={};
+function run(only){var out=$('out'),err=$('err');err.textContent='';var l=+$('l').value,w=+$('w').value,h=+$('h').value,u=+$('u').value,t_out=+$('t_out').value,t_in=+$('t_in').value,kg_day=+$('kg_day').value,cp=+$('cp').value,t_prod=+$('t_prod').value,cap_kw=+$('cap_kw').value;
+var lines=Object.keys(F).filter(k=>!only||k===only).map(k=>{var x=F[k](l, w, h, u, t_out, t_in, kg_day, cp, t_prod, cap_kw);
+if(typeof x==='number'){if(!isFinite(x)){err.textContent='Check the inputs';x='-';}else x=Math.round(x*1e4)/1e4;}
+return k.replace(/_/g,' ')+': '+x;});out.value=lines.join('\n');}
+addBtn('Full report',function(){run();});
+F['surface_m2']=(l, w, h, u, t_out, t_in, kg_day, cp, t_prod, cap_kw)=>2*(l*w+l*h+w*h);addBtn('surface m2',function(){run('surface_m2');});
+F['total_kw_with_20pct']=(l, w, h, u, t_out, t_in, kg_day, cp, t_prod, cap_kw)=>1.2*(u*2*(l*w+l*h+w*h)*(t_out-t_in)/1000+kg_day*cp*(t_prod-t_in)/86400);addBtn('total kw with 20pct',function(){run('total_kw_with_20pct');});
+run();
+})();
+</script>
+</body>
+</html>
